@@ -97,6 +97,12 @@ dialog h2{margin:0;font-size:22px}
 .nota{margin:0;color:var(--muted);font-size:15px}
 .campo{display:grid;gap:6px;font-weight:600;font-size:14px}
 .campo input{font:inherit;font-size:16px;font-weight:400;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.campo select,.campo textarea{font:inherit;font-size:16px;font-weight:400;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.campo textarea{min-height:110px;resize:vertical;font-size:14px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.check{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}.check input{width:20px;height:20px;accent-color:var(--crim2)}
+.b-anadir{font:inherit;font-weight:700;font-size:15px;background:var(--crim2);color:light-dark(#fff,#141011);border:0;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer;margin-top:4px}
+#dlg-ll form{max-height:calc(100dvh - 40px);overflow:auto}
+.pegar summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--crim2)}
 .campo input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .msg{margin:0;font-size:14px;min-height:20px;color:var(--crim2)}.msg.ok{color:var(--ok)}
 .acciones{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -198,6 +204,31 @@ dialog h2{margin:0;font-size:22px}
    <div class="acciones"><button type="button" class="b-prim" id="b-nueva">Guardar contraseña</button></div>
   </div>
   <button type="button" class="cerrar" id="b-cerrar" aria-label="Cerrar">×</button>
+ </form>
+</dialog>
+
+<dialog id="dlg-ll" aria-labelledby="ll-t">
+ <form id="f-ll" novalidate>
+  <h2 id="ll-t">Añadir una llamada</h2>
+  <div id="ll-fuera" hidden><p class="nota">Para añadir llamadas tienes que entrar con tu cuenta. Así evitamos llamadas falsas.</p><div class="acciones"><button type="button" class="b-prim" id="ll-entrar">Entrar o crear cuenta</button></div></div>
+  <div id="ll-dentro" class="ll-campos" style="display:grid;gap:12px">
+   <p class="nota">Los mismos datos que en la plantilla del grupo de Telegram. No se muestra quién la añade.</p>
+   <details class="pegar"><summary>¿La tienes escrita en Telegram? Pégala aquí</summary>
+    <label class="campo" style="margin-top:8px">Mensaje del grupo<textarea id="ll-texto" placeholder="Categoría: Enfermería&#10;Puntos: 49 y pico&#10;Área: 1&#10;Ámbito (AP, AE, SUAP, RA): AP&#10;Duración contrato: 9 al 10&#10;Hora de la llamada: 12:47&#10;Aceptado o rechazado: aceptado"></textarea></label>
+    <p class="msg" id="ll-pegado" role="status"></p></details>
+   <label class="campo">Categoría<select id="ll-cat"></select></label>
+   <div class="dos"><label class="campo">Puntos<input id="ll-pts" inputmode="decimal" autocomplete="off" placeholder="49,250"></label>
+    <label class="campo">Día<input id="ll-dia" type="date"></label></div>
+   <label class="check"><input type="checkbox" id="ll-aprox"> Son aproximados («y pico»)</label>
+   <div class="dos"><label class="campo">Área<select id="ll-area"><option value="">Elige…</option></select></label>
+    <label class="campo">Ámbito<select id="ll-amb"><option value="">Elige…</option><option value="AP">AP · Primaria</option><option value="AE">AE · Hospital</option><option value="SUAP">SUAP</option><option value="RA">RA · Resto Adm.</option><option value="SM">Salud Mental</option></select></label></div>
+   <label class="campo">Duración del contrato<input id="ll-dur" autocomplete="off" placeholder="9 al 10, baja, 1/12 al 31/12…"></label>
+   <div class="dos"><label class="campo">Hora de la llamada<input id="ll-hora" type="time"></label>
+    <label class="campo">Resultado<select id="ll-res"><option value="1">Aceptado</option><option value="0">Rechazado</option></select></label></div>
+   <p class="msg" id="ll-msg" role="alert"></p>
+   <div class="acciones"><button type="submit" class="b-prim" id="ll-enviar">Añadir llamada</button></div>
+  </div>
+  <button type="button" class="cerrar" id="ll-cerrar" aria-label="Cerrar">×</button>
  </form>
 </dialog>
 
@@ -492,7 +523,7 @@ function pintarDia() {
    const est = a.aceptado === false ? `<span class="estado neutro">Rechazado</span>` : a.dif == null ? `<span class="estado neutro">${ptsTxt(a)} pts</span>`
      : a.dif >= 0 ? `<span class="estado dentro">Te habría tocado</span>` : `<span class="estado fuera">Faltan ${fmt(-a.dif, 2)}</span>`;
    const hora = a.hora_llamada || new Date(a.enviado_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-   return `<li class="item"><div><h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${esc(a.tipo ? (TIPOS[a.tipo] || a.tipo) : "Llamada contada en el grupo")}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}</div></div>${est}
+   return `<li class="item"><div><h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${esc(a.tipo ? (TIPOS[a.tipo] || a.tipo) : a.origen === "app" ? "Llamada añadida en la app" : "Llamada contada en el grupo")}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}</div></div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
     <div class="datos"><span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span></div></li>`;
  };
@@ -502,7 +533,7 @@ function pintarDia() {
    acept.sort({ cerca: (a, b) => (a.dif == null ? b.puntos - a.puntos : b.dif - a.dif), area: (a, b) => (a.areas?.[0] ?? 99) - (b.areas?.[0] ?? 99) || (a.ambito || "").localeCompare(b.ambito || "") || b.puntos - a.puntos, fecha: (a, b) => b.enviado_at.localeCompare(a.enviado_at) }[S.orden]);
    $("cuenta").textContent = `${acept.length} ${acept.length === 1 ? "llamada" : "llamadas"}`;
    const ocultas = avsDia.filter((a) => a.aceptado !== false).length - acept.length;
-   $("avisos").innerHTML = `<p class="nota-av"><strong>Sin confirmar.</strong>${ocultas ? ` Hay ${ocultas} ${ocultas === 1 ? "llamada más que no cumple" : "llamadas más que no cumplen"} tus filtros de área o ámbito.` : ""} Llamadas que la gente cuenta en el grupo y que todavía no salen en el PDF oficial; cuando salen, pasan solas a «Oficiales». «≈» indica puntos aproximados («y pico»).</p>`;
+   $("avisos").innerHTML = `<button type="button" class="b-anadir" id="b-anadir">＋ Añadir mi llamada</button><p class="nota-av"><strong>Sin confirmar.</strong>${ocultas ? ` Hay ${ocultas} ${ocultas === 1 ? "llamada más que no cumple" : "llamadas más que no cumplen"} tus filtros de área o ámbito.` : ""} Llamadas que la gente cuenta en el grupo de Telegram o añade aquí y que todavía no salen en el PDF oficial; cuando salen, pasan solas a «Oficiales». «≈» indica puntos aproximados («y pico»).</p>`;
    $("lista").innerHTML = (acept.length ? acept.map(tarjetaAv).join("") : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada en el grupo." : "Nadie contó llamadas en el grupo ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
      + (rech.length ? `<li><details class="rech"><summary>Rechazados (${rech.length})</summary><p class="nota-av">Llamadas que la persona rechazó: el contrato pasó a la siguiente de la lista.</p><ul class="lista">${rech.map(tarjetaAv).join("")}</ul></details></li>` : "");
  } else
@@ -581,6 +612,126 @@ const msg = (id, t, ok) => { const el = $(id); el.textContent = t || ""; el.clas
 const ERR = { "Invalid login credentials": "Correo o contraseña incorrectos.", "User already registered": "Ya existe una cuenta con ese correo. Entra con tu contraseña.",
  "Email not confirmed": "Tienes que confirmar el correo: revisa tu bandeja de entrada (y spam).", "Password should be at least 8 characters.": "La contraseña debe tener al menos 8 caracteres." };
 const errTxt = (e) => ERR[e?.message] || (/rate limit/i.test(e?.message || "") ? "Demasiados intentos. Espera unos minutos." : "No se ha podido completar. Inténtalo de nuevo.");
+
+const normTg = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const ROM_TG = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9 };
+// Pueblos y hospitales que identifican un área de salud
+const LUGARES = [
+  [/arrixaca|murcia oeste|alcantarilla|mula\b|alhama|librilla/, 1],
+  [/cartagena|santa lucia|santa maria del rosell|rosell|mazarron|la union|fuente alamo/, 2],
+  [/lorca|rafael mendez|aguilas|puerto lumbreras|totana|aledo/, 3],
+  [/noroeste|caravaca|cehegin|calasparra|moratalla|bullas/, 4],
+  [/altiplano|yecla|jumilla/, 5],
+  [/vega media|morales meseguer|molina|las torres de cotillas|archena|alguazas/, 6],
+  [/murcia este|reina sofia|beniel|santomera|alquerias/, 7],
+  [/mar menor|los arcos|san javier|san pedro del pinatar|torre pacheco|los alcazares/, 8],
+  [/vega alta|cieza|abaran|blanca/, 9],
+];
+
+// Plantilla del grupo:
+//   Categoría: Enfermería. / Puntos: 49 y pico / Área: 1 / Ámbito (AP, AE, SUAP, RA): AP
+//   Duración contrato: 9 al 10 / Hora de la llamada: 12:47 / Aceptado o rechazado: aceptado
+function campo(t, etiqueta) {
+  const m = t.match(new RegExp(`(?:^|\\n)\\s*[-•*]?\\s*${etiqueta}[a-z]*\\.?\\s*(?:\\([^)\\n]*\\))?(?:[^:\\n\\d]{0,25}:|\\s)\\s*([^\\n]*)`));
+  return m ? m[1].trim().replace(/[.\s]+$/, "") : null;
+}
+const AMB_TXT = (v) => {
+  if (/\bsuap\b|urgencias? (de )?(atencion )?primaria|\bpac\b/.test(v)) return "SUAP";
+  if (/salud mental|\bsm\b/.test(v)) return "SM";
+  if (/\bap\b|primaria|centro de salud|consultorio|\bcs\b/.test(v)) return "AP";
+  if (/\bae\b|hospital|especializada|\buci\b|urgencias|planta|pediatr|quirofano|neonat|reanim|paritorio|\bevo\b|consultas/.test(v)) return "AE";
+  if (/\bra\b|resto|carm/.test(v)) return "RA";
+  return null;
+};
+function categoriaDe(t) {
+  if (/matrona/.test(t)) return "Matronas";
+  if (/familiar y comunitaria|efyc|eir familiar|comunitaria/.test(t)) return "Enfermeros especialistas en enfermería familiar y comunitaria";
+  if (/pediatri/.test(t)) return "Enfermeros especialistas en pediatría";
+  if (/salud mental/.test(t)) return "Enfermeros especialistas en salud mental";
+  if (/del trabajo/.test(t)) return "Enfermería del trabajo";
+  if (/\btcae\b|auxiliar|celador|administrativ|\btes\b|fisio|tecnico/.test(t)) return "otra";
+  if (/enfermer/.test(t)) return "Enfermería";
+  return null;
+}
+function parsePlantilla(t) {
+  const vP = campo(t, "puntos?"), vA = campo(t, "area"), vAm = campo(t, "ambito");
+  if (vP == null || (vA == null && vAm == null)) return null;
+  const mP = vP.match(/(\d{1,3}(?:\s*[.,'’´`]\s*\d{1,3})?)/);
+  if (!mP) return null;
+  let puntos = parseFloat(mP[1].replace(/\s/g, "").replace(/[.,'’´`]/, "."));
+  if (/^\D*\d{1,3}\s*y medio/.test(vP) && Number.isInteger(puntos)) puntos += 0.5;
+  if (!(puntos > 0 && puntos < 400)) return null;
+  const aproximado = /pico|con algo|y algo|aprox|mas o menos|\bsobre\b|casi|alrededor|y poco|\?|~/.test(vP);
+  const areas = new Set();
+  if (vA) {
+    for (const m of vA.matchAll(/\b(\d{1,2}|ix|viii|vii|vi|iv|v|iii|ii|i)\b/g)) { const n = /^\d/.test(m[1]) ? +m[1] : ROM_TG[m[1]]; if (n >= 1 && n <= 9) areas.add(n); }
+    if (!areas.size) for (const [re, n] of LUGARES) if (re.test(vA)) areas.add(n);
+  }
+  if (!areas.size && vAm) for (const [re, n] of LUGARES) if (re.test(vAm)) areas.add(n);
+  const ambito = vAm ? AMB_TXT(vAm) : null;
+  const vC = campo(t, "categoria"), vD = campo(t, "duracion"), vH = campo(t, "hora"), vR = campo(t, "aceptad");
+  const tipoTxt = (vD ?? "") + " " + (campo(t, "tipo") ?? "");
+  const mT = tipoTxt.match(/\b(stm|stc|evm|evc|rfc|rfm|ctp|vac|cld|onm)\b/);
+  const tipo = mT ? mT[1].toUpperCase() : /vacante|interin/.test(tipoTxt) ? "VAC" : /larga/.test(tipoTxt) ? "CLD" : null;
+  return {
+    puntos, aproximado, areas: areas.size ? [...areas] : null, ambito, tipo,
+    categoria: vC ? categoriaDe(vC) : null,
+    duracion: vD || null, hora_llamada: vH?.match(/\d{1,2}[:.h]\d{2}/)?.[0]?.replace(/[.h]/, ":") ?? null,
+    aceptado: vR ? (/rechaz|no acept|renunc|\bno\b/.test(vR) ? false : /acept|\bsi\b/.test(vR) ? true : null) : null,
+  };
+}
+
+
+// --- Añadir una llamada desde la app ---
+function abrirLlamada() {
+ const fuera = !usuario;
+ $("ll-fuera").hidden = !fuera; $("ll-dentro").style.display = fuera ? "none" : "grid";
+ if (!fuera) {
+  $("ll-cat").innerHTML = CATS.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(""); $("ll-cat").value = S.cat;
+  if ($("ll-area").options.length < 2) $("ll-area").insertAdjacentHTML("beforeend", Object.entries(AREAS).map(([n, t]) => `<option value="${n}">${ROM[n]} · ${esc(t)}</option>`).join(""));
+  const ahora = new Date(); $("ll-dia").value = ahora.toLocaleDateString("sv-SE");
+  const d7 = new Date(); d7.setDate(d7.getDate() - 7); $("ll-dia").min = d7.toLocaleDateString("sv-SE"); $("ll-dia").max = $("ll-dia").value;
+  $("ll-hora").value = ahora.toTimeString().slice(0, 5);
+  for (const id of ["ll-pts", "ll-dur", "ll-texto", "ll-area", "ll-amb"]) $(id).value = "";
+  $("ll-aprox").checked = false; $("ll-res").value = "1"; msg("ll-msg", ""); msg("ll-pegado", "");
+ }
+ try { $("dlg-ll").showModal(); } catch { $("dlg-ll").setAttribute("open", ""); }
+}
+const cerrarLlamada = () => { $("dlg-ll").close?.(); $("dlg-ll").removeAttribute("open"); };
+$("avisos").addEventListener("click", (e) => { if (e.target.closest("#b-anadir")) abrirLlamada(); });
+$("ll-cerrar").onclick = cerrarLlamada;
+$("ll-entrar").onclick = () => { cerrarLlamada(); abrir(); };
+$("ll-texto").addEventListener("input", () => {
+ const t = normTg($("ll-texto").value); if (!t.trim()) return msg("ll-pegado", "");
+ const r = parsePlantilla(t);
+ if (!r) return msg("ll-pegado", "No reconozco el mensaje: tiene que llevar al menos «Puntos» y «Área» o «Ámbito».");
+ $("ll-pts").value = String(r.puntos).replace(".", ","); $("ll-aprox").checked = !!r.aproximado;
+ if (r.areas?.length) $("ll-area").value = String(r.areas[0]);
+ if (r.ambito) $("ll-amb").value = r.ambito;
+ if (r.duracion) $("ll-dur").value = $("ll-texto").value.match(/duraci[oó]n[^:\n]*:\s*([^\n]*)/i)?.[1]?.trim() || r.duracion;
+ if (r.hora_llamada) $("ll-hora").value = r.hora_llamada.padStart(5, "0");
+ if (r.aceptado != null) $("ll-res").value = r.aceptado ? "1" : "0";
+ if (r.categoria && r.categoria !== "otra") $("ll-cat").value = r.categoria;
+ msg("ll-pegado", "✓ Datos copiados abajo. Revísalos antes de añadir.", true);
+});
+$("f-ll").addEventListener("submit", async (e) => {
+ e.preventDefault();
+ const pts = parseFloat($("ll-pts").value.replace(/\s/g, "").replace(",", "."));
+ if (!(pts > 0 && pts < 400)) return msg("ll-msg", "Escribe los puntos (por ejemplo 49,250).");
+ if (!$("ll-area").value) return msg("ll-msg", "Elige el área.");
+ if (!$("ll-amb").value) return msg("ll-msg", "Elige el ámbito.");
+ $("ll-enviar").disabled = true; msg("ll-msg", "");
+ const { error } = await sb.rpc("bolsa_sms_anadir_llamada", { p_categoria: $("ll-cat").value, p_puntos: pts, p_aproximado: $("ll-aprox").checked,
+  p_area: +$("ll-area").value, p_ambito: $("ll-amb").value, p_duracion: $("ll-dur").value.trim() || null, p_hora: $("ll-hora").value || null,
+  p_aceptado: $("ll-res").value === "1", p_dia: $("ll-dia").value || null });
+ $("ll-enviar").disabled = false;
+ if (error) return msg("ll-msg", /^[A-ZÁÉÍÓÚ]/.test(error.message || "") && !/[a-z]+_[a-z]+/.test(error.message) ? error.message : "No se ha podido añadir. Inténtalo de nuevo.");
+ cerrarLlamada();
+ S.cat = $("ll-cat").value; store.set("cat", S.cat); $("cat").value = S.cat;
+ S.vista = "dia"; S.sub = "grupo"; S.dia = $("ll-dia").value; store.set("vista", "dia"); store.set("sub", "grupo");
+ await cargar(); pintarFiltros(); pintar();
+ $("avisos").insertAdjacentHTML("afterbegin", '<p class="msg ok" role="status">✓ Llamada añadida. Gracias.</p>');
+});
 
 function pintarSync() {
  const s = $("sync");
