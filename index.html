@@ -347,6 +347,7 @@ async function cargar() {
    .map((a) => ({ ...a, fechas: duracion(a.duracion, a.dia) }));
  } catch { S.avisos = []; }
  cruzar();
+ await cargarMias(false);
  pintarFiltros(); pintar();
 }
 
@@ -525,7 +526,7 @@ function pintarDia() {
    const hora = a.hora_llamada || new Date(a.enviado_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
    return `<li class="item"><div><h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${esc(a.tipo ? (TIPOS[a.tipo] || a.tipo) : a.origen === "app" ? "Llamada añadida en la app" : "Llamada contada en el grupo")}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}</div></div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
-    <div class="datos"><span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span></div></li>`;
+    <div class="datos"><span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span></div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
  };
  document.querySelector(".barra").hidden = false; $("lista").hidden = false;
  $("avisos").hidden = !grupo;
@@ -534,7 +535,7 @@ function pintarDia() {
    $("cuenta").textContent = `${acept.length} ${acept.length === 1 ? "llamada" : "llamadas"}`;
    const ocultas = avsDia.filter((a) => a.aceptado !== false).length - acept.length;
    $("avisos").innerHTML = `<button type="button" class="b-anadir" id="b-anadir">＋ Añadir mi llamada</button><p class="nota-av"><strong>Sin confirmar.</strong>${ocultas ? ` Hay ${ocultas} ${ocultas === 1 ? "llamada más que no cumple" : "llamadas más que no cumplen"} tus filtros de área o ámbito.` : ""} Llamadas que la gente cuenta en el grupo de Telegram o añade aquí y que todavía no salen en el PDF oficial; cuando salen, pasan solas a «Oficiales». «≈» indica puntos aproximados («y pico»).</p>`;
-   $("lista").innerHTML = (acept.length ? acept.map(tarjetaAv).join("") : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada en el grupo." : "Nadie contó llamadas en el grupo ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
+   $("lista").innerHTML = (acept.length ? acept.map(tarjetaAv).join("") : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada" : "Nadie contó llamadas ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
      + (rech.length ? `<li><details class="rech"><summary>Rechazados (${rech.length})</summary><p class="nota-av">Llamadas que la persona rechazó: el contrato pasó a la siguiente de la lista.</p><ul class="lista">${rech.map(tarjetaAv).join("")}</ul></details></li>` : "");
  } else
  $("lista").innerHTML = filas.length ? filas.map((c) => {
@@ -682,6 +683,24 @@ function parsePlantilla(t) {
 }
 
 
+// --- Llamadas que ha añadido esta persona (para poder borrarlas) ---
+S.mias = new Set();
+async function cargarMias(repintar) {
+ const antes = S.mias.size;
+ if (!sb || !usuario) S.mias = new Set();
+ else { const { data } = await sb.rpc("bolsa_sms_mis_llamadas"); S.mias = new Set((data || []).map(Number)); }
+ if (repintar && (antes || S.mias.size)) pintar();
+}
+$("lista").addEventListener("click", async (e) => {
+ const b = e.target.closest(".b-borrar-ll"); if (!b) return;
+ if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Pulsa otra vez para borrarla"; return; }
+ b.disabled = true;
+ const { error } = await sb.rpc("bolsa_sms_borrar_llamada", { p_id: +b.dataset.id });
+ if (error) { b.disabled = false; b.dataset.ok = ""; b.textContent = "No se ha podido borrar. Reintentar"; return; }
+ S.avisos = S.avisos.filter((a) => a.id !== +b.dataset.id); S.mias.delete(+b.dataset.id);
+ cruzar();
+ pintar();
+});
 // --- Añadir una llamada desde la app ---
 function abrirLlamada() {
  const fuera = !usuario;
@@ -834,6 +853,7 @@ if (sb) {
   usuario = session?.user || null;
   if (ev === "PASSWORD_RECOVERY") { $("dlg").dataset.recup = "1"; abrir(); }
   if (usuario && usuario.id !== antes) setTimeout(traerPuntos, 0);
+  if ((usuario?.id || null) !== (antes || null)) setTimeout(() => cargarMias(true), 0);
   pintarSync(); if ($("dlg").open) vista();
  });
 } else { $("b-cuenta").hidden = true; }
