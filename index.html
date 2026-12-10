@@ -99,7 +99,13 @@ ul.lista{list-style:none;margin:0;padding:0 0 24px;display:grid;gap:10px}
 .b-claro{font:inherit;font-weight:700;font-size:14px;background:#fff;color:var(--crim);border:0;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
 .sync{font-size:13px;margin-top:6px;opacity:.85;min-height:20px}
 .puesto{font-size:14px;margin-top:4px;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;line-height:1.35}.puesto strong{font-size:16px}
-.avisos-push{margin-top:8px}.b-push{font:inherit;font-weight:700;font-size:14px;background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}.b-push[aria-pressed=true]{background:#fff;color:var(--crim)}
+.avisos-push{margin-top:8px}
+.tel-lista{display:grid;gap:6px}.tel-lista details{border:1px solid var(--line,#e5dcdc);border-radius:12px;padding:0 12px}
+.tel-lista summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}.tel-lista summary small{font-weight:400;color:var(--muted)}
+.tel-lista ul{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.tel-lista a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:999px;background:var(--crim);color:#fff;text-decoration:none;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tel-lista a.mail{background:none;color:var(--crim);border:1.5px solid var(--crim);white-space:normal;overflow-wrap:anywhere}
+.tel-lista li span{display:block;font-size:13px;color:var(--muted);margin-top:2px}.b-push{font:inherit;font-weight:700;font-size:14px;background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}.b-push[aria-pressed=true]{background:#fff;color:var(--crim)}
 .b-refrescar{margin-right:auto}
 #aviso-ver{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:50;max-width:560px;margin:0 auto;background:#1d1a1b;color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #aviso-ver p{margin:0;flex:1 1 200px;font-size:15px;line-height:1.4}#aviso-ver strong{display:block;font-size:16px}
@@ -209,6 +215,7 @@ dialog h2{margin:0;font-size:22px}
     <div id="sync" class="sync"></div>
     <div id="puesto" class="puesto" hidden></div>
     <div class="avisos-push"><button type="button" id="b-push" class="b-push">🔔 Avisarme cuando la lista llegue a mi nota</button><div id="push-msg" class="sync"></div></div>
+    <div class="avisos-push"><button type="button" id="b-tel" class="b-push">📞 Teléfonos de interés</button></div>
    </div>
    <div>
     <label class="lab" for="cat">Bolsa</label>
@@ -267,6 +274,15 @@ dialog h2{margin:0;font-size:22px}
   <ol class="pasos-inst" id="inst-pasos"></ol>
   <details class="inst-otro"><summary>¿Tienes otro móvil o navegador?</summary><div id="inst-otros"></div></details>
   <div class="acciones"><button type="submit" class="b-prim">Entendido</button></div>
+  <button type="submit" class="cerrar" aria-label="Cerrar">×</button>
+ </form>
+</dialog>
+<dialog id="dlg-tel" aria-labelledby="tel-t">
+ <form method="dialog" style="max-height:calc(100dvh - 40px);overflow:auto">
+  <h2 id="tel-t">📞 Teléfonos de interés</h2>
+  <p class="nota">Pulsa un número para llamar. Recopilados por <strong>Sanitarios Unidos Región de Murcia</strong> (actualizados a principios de febrero): alguno puede haber cambiado o ya no existir.</p>
+  <div id="tel-lista" class="tel-lista"></div>
+  <div class="acciones"><button type="submit" class="b-prim">Cerrar</button></div>
   <button type="submit" class="cerrar" aria-label="Cerrar">×</button>
  </form>
 </dialog>
@@ -360,14 +376,14 @@ dialog h2{margin:0;font-size:22px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 47 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 48 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 47; // súbelo también en version.json en cada actualización
+const VERSION_APP = 48; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -1353,6 +1369,35 @@ async function refrescarApp(b) {
  } catch {}
  const u = new URL(location.href); u.searchParams.set("v", Date.now()); location.replace(u.toString());
 }
+
+// Teléfonos de interés (recopilados por Sanitarios Unidos Región de Murcia)
+const TELEFONOS = [
+ ["Habitamia", ["968 288 044","968 288 098","968 288 143","968 288 152","968 288 165","968 288 166","968 288 177","968 288 178","968 288 181","968 288 182","968 288 183","968 288 185","968 288 276","968 288 413","968 288 451","968 288 482","968 306 353","968 365 143"]],
+ ["Arrixaca · Centralita", ["968 369 500"]],
+ ["Arrixaca · RRHH", ["968 369 256","968 369 604","968 369 608","968 369 709","968 369 763","968 381 022","968 381 181","968 920 540"]],
+ ["Arrixaca · Nóminas", ["968 369 798","968 369 500"]],
+ ["Arrixaca · Personal general", ["968 369 604","968 369 239","968 381 299","968 381 181","968 395 572","968 369 474","968 381 288"]],
+ ["Arrixaca · Personal de Enfermería", ["968 369 763"]],
+ ["San Andrés · RRHH", ["968 394 811"]],
+ ["Morales Meseguer · RRHH", ["968 360 906"]],
+ ["Reina Sofía · RRHH", ["968 365 143","968 359 382"]],
+ ["Reina Sofía · Nóminas", ["968 359 666","968 359 290"]],
+ ["Santa Lucía · Personal AP", ["968 952 076"]],
+ ["Santa Lucía · Personal", ["968 110 702"]],
+ ["Santa Lucía · Dirección de Enfermería", ["968 110 667"]],
+ ["Área II · Dirección de Enfermería", [], ["Extensión 952152"]],
+ ["Los Arcos · RRHH", ["968 565 005", "mail:personal_hulamm@listas.carm.es"]],
+ ["Los Arcos · Nóminas", ["968 565 000"], ["Extensión 970082"]],
+ ["Área III (Lorca) · RRHH Enfermería", ["968 445 508"]],
+ ["Gerencia 061", ["968 394 811"]],
+ ["Hospital de Yecla", ["968 719 800"]],
+ ["Área VIII (Mar Menor)", ["968 970 063","968 970 061","968 970 062"]],
+ ["Pedir certificado de servicios prestados al SMS", ["mail:solicitudcertificados-sms@listas.carm.es"]],
+];
+$("tel-lista").innerHTML = TELEFONOS.map(([t, nums, notas = []]) => `<details><summary>${esc(t)}${nums.length > 3 ? ` <small>(${nums.length})</small>` : ""}</summary><ul>${
+ nums.map((n) => n.startsWith("mail:") ? `<li><a class="mail" href="mailto:${esc(n.slice(5))}">✉️ ${esc(n.slice(5))}</a></li>` : `<li><a href="tel:+34${n.replace(/\s/g, "")}">${esc(n)}</a></li>`).join("")
+}${notas.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul></details>`).join("");
+$("b-tel").onclick = () => { try { $("dlg-tel").showModal(); } catch { $("dlg-tel").setAttribute("open", ""); } };
 for (const id of ["b-refrescar", "b-refrescar2"]) $(id).onclick = (e) => refrescarApp(e.currentTarget);
 
 // Aviso de versión nueva: compara esta versión con la publicada en version.json
