@@ -1249,7 +1249,7 @@ const PASOS = {
 };
 function mostrarPasos() {
  const clave = enIOS ? (enSafari ? "iphone" : "iphoneOtro") : enSamsung ? "samsung" : enAndroid ? "android" : "pc";
- $("inst-intro").textContent = clave.startsWith("iphone") ? "En el iPhone se instala desde Safari, en 5 pasos:" : enAndroid ? "Solo son 4 pasos:" : "En el ordenador:";
+ $("inst-intro").textContent = clave.startsWith("iphone") ? `En el iPhone se instala desde Safari, en ${PASOS[clave].length} pasos:` : enAndroid ? "Solo son 4 pasos:" : "En el ordenador:";
  $("inst-pasos").innerHTML = PASOS[clave].map((t) => `<li><span>${t}</span></li>`).join("");
  const otros = { iphone: "iPhone (Safari)", android: "Android (Chrome)", samsung: "Samsung (Internet)", pc: "Ordenador" };
  $("inst-otros").innerHTML = Object.entries(otros).filter(([k]) => k !== clave && !(clave === "iphoneOtro" && k === "iphone")).map(([k, t]) => `<h3 style="font-size:16px;margin:12px 0 8px">${t}</h3><ol class="pasos-inst">${PASOS[k].map((x) => `<li><span>${x}</span></li>`).join("")}</ol>`).join("");
