@@ -182,7 +182,8 @@ async function cargar() {
  }
  pintar(data);
  const { data: vs } = await sb.rpc("bolsa_sms_admin_versiones");
- $("t-ver").innerHTML = vs && vs.length ? filas(vs.map((x, i) => [x.v ? `Versión ${x.v}${i === 0 ? " (la última)" : ""}` : "Versión 42", `${n(x.d7)} (${n(x.hoy)} hoy · ${n(x.inst)} instalada)`]))
+ let ult = 0; try { ult = (await (await fetch("../version.json?t=" + Date.now(), { cache: "no-store" })).json()).version; } catch {}
+ $("t-ver").innerHTML = vs && vs.length ? filas(vs.map((x, i) => [x.v ? `Versión ${x.v}${x.v >= ult ? " (la última)" : " · ya les sale el aviso"}` : "Versión 42", `${n(x.d7)} (${n(x.hoy)} hoy · ${n(x.inst)} instalada)`]))
   : "<tr><td>Aún no hay datos: se cuenta desde la versión 42</td><td></td></tr>";
 }
 function ver(dentro) {
