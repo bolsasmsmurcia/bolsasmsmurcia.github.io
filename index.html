@@ -89,6 +89,7 @@ ul.lista{list-style:none;margin:0;padding:0 0 24px;display:grid;gap:10px}
 .b-claro{font:inherit;font-weight:700;font-size:14px;background:#fff;color:var(--crim);border:0;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
 .sync{font-size:13px;margin-top:6px;opacity:.85;min-height:20px}
 .puesto{font-size:14px;margin-top:4px;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;line-height:1.35}.puesto strong{font-size:16px}
+.avisos-push{margin-top:8px}.b-push{font:inherit;font-weight:700;font-size:14px;background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}.b-push[aria-pressed=true]{background:#fff;color:var(--crim)}
 .sync button{all:unset;text-decoration:underline;cursor:pointer;font-weight:600}
 dialog{border:0;border-radius:18px;padding:0;width:min(440px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(29,20,22,.55)}
@@ -184,6 +185,7 @@ dialog h2{margin:0;font-size:22px}
     <div class="puntos"><input id="mis" inputmode="decimal" autocomplete="off" placeholder="0,000" aria-describedby="ayuda-puntos"><span>pts</span></div>
     <div id="sync" class="sync"></div>
     <div id="puesto" class="puesto" hidden></div>
+    <div class="avisos-push"><button type="button" id="b-push" class="b-push">🔔 Avisarme cuando la lista llegue a mi nota</button><div id="push-msg" class="sync"></div></div>
    </div>
    <div>
     <label class="lab" for="cat">Bolsa</label>
@@ -824,6 +826,48 @@ async function traerAjustes() {
  } else if (S.areas.length || S.ambs.length) guardarAjustes();
 }
 
+// --- Avisos al móvil (Web Push) ---
+const VAPID = "BBxFnCrDxTwPNDwc6JW7n10qZbSjdXtdpNO5BUAtRTqrzaCsxCOm87sPnJiP0l-VW3gEYW6K-kQwN1tL5OKQUzM";
+const pushSoportado = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent), instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const b64 = (s) => { const p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+async function suscripcion() { if (!pushSoportado()) return null; const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
+function textoAvisos() {
+ const a = S.areas.length ? S.areas.join(", ") : "todas las áreas", m = S.ambs.length ? S.ambs.map((x) => AMB_CORTO[x] || x).join(", ") : "todos los ámbitos";
+ return `${a} · ${m}`;
+}
+async function pintarPush() {
+ const b = $("b-push"), sub = await suscripcion().catch(() => null), on = !!sub && store.get("push", false);
+ b.setAttribute("aria-pressed", on); b.textContent = on ? "🔔 Avisos activados" : "🔔 Avisarme cuando la lista llegue a mi nota";
+ $("push-msg").textContent = on ? `Te avisamos en: ${textoAvisos()} (según tus filtros).` : "";
+}
+async function enviarSub(sub) {
+ const mis = misPuntos(); if (mis == null) throw new Error("puntos");
+ const j = sub.toJSON();
+ const r = await fetch(API + "bolsa_sms_push_guardar", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" },
+  body: JSON.stringify({ p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_categoria: S.cat, p_puntos: mis, p_noms: S.noms, p_areas: S.areas, p_ambs: S.ambs }) });
+ if (!r.ok) throw new Error("servidor");
+}
+window.actualizarAvisosPush = async () => { try { if (!store.get("push", false)) return; const sub = await suscripcion(); if (sub && misPuntos() != null) await enviarSub(sub); pintarPush(); } catch {} };
+$("b-push").onclick = async () => {
+ const msgP = (t) => { $("push-msg").textContent = t; };
+ if (store.get("push", false)) {
+  const sub = await suscripcion().catch(() => null);
+  if (sub) { await fetch(API + "bolsa_sms_push_borrar", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
+  store.set("push", false); pintarPush(); msgP("Avisos desactivados."); return;
+ }
+ if (misPuntos() == null) return msgP("Escribe primero tus puntos.");
+ if (!pushSoportado()) return msgP(esIOS && !instalada ? "En iPhone, primero añade la app a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrela desde ahí." : "Este navegador no permite avisos. Prueba con Chrome o instala la app.");
+ try {
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") return msgP("Sin permiso para mandar avisos. Puedes darlo en los ajustes del navegador.");
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(VAPID) });
+  await enviarSub(sub); store.set("push", true); pintarPush();
+ } catch (e) { msgP("No se han podido activar los avisos. Inténtalo de nuevo."); }
+};
+pintarPush();
+
 // --- Llamadas que ha añadido esta persona (para poder borrarlas) ---
 S.mias = new Set();
 async function cargarMias(repintar) {
@@ -1130,9 +1174,9 @@ let t;
 $("mis").addEventListener("input", (e) => {
  const v = e.target.value.replace(/[^\d.,]/g, ""); e.target.value = v;
  if (v) S.pts[S.cat] = v; else delete S.pts[S.cat];
- guardarPuntos(S.cat); clearTimeout(t); t = setTimeout(pintar, 150); actualizarPuesto();
+ guardarPuntos(S.cat); clearTimeout(t); t = setTimeout(pintar, 150); actualizarPuesto(); clearTimeout(window.tPush); window.tPush = setTimeout(window.actualizarAvisosPush, 1500);
 });
-$("cat").addEventListener("change", (e) => { S.cat = e.target.value; store.set("cat", S.cat); $("mis").value = S.mis; pintarSync(); actualizarPuesto(); S.areas = []; S.ambs = []; store.set("areas", []); store.set("ambs", []); cargar(); });
+$("cat").addEventListener("change", (e) => { S.cat = e.target.value; store.set("cat", S.cat); $("mis").value = S.mis; pintarSync(); actualizarPuesto(); setTimeout(window.actualizarAvisosPush, 500); S.areas = []; S.ambs = []; store.set("areas", []); store.set("ambs", []); cargar(); });
 $("orden").addEventListener("change", (e) => { S.orden = e.target.value; store.set("orden", S.orden); pintar(); });
 
 let aviso;

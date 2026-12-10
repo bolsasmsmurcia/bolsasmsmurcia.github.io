@@ -1,5 +1,5 @@
 // Guarda la app para abrirla sin conexión; los datos siempre se piden a la red primero.
-const CACHE = "bolsa-sms-v22";
+const CACHE = "bolsa-sms-v23";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 
 self.addEventListener("install", (e) => {
@@ -19,4 +19,21 @@ self.addEventListener("fetch", (e) => {
       return r;
     }).catch(() => caches.match(e.request).then((r) => r || caches.match("index.html")))
   );
+});
+
+// Avisos al móvil: «la lista ya ha llegado a tu nota»
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Bolsa SMS Murcia", {
+    body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", tag: "bolsa-sms-nota", renotify: true, data: { url: d.url || "./" },
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "./", self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => {
+    const w = ws.find((x) => x.url.startsWith(self.registration.scope));
+    return w ? w.focus() : clients.openWindow(url);
+  }));
 });
