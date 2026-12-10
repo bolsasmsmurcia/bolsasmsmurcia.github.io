@@ -340,6 +340,7 @@ dialog h2{margin:0;font-size:22px}
   <p>Los <strong>contratos del día</strong> salen de los PDF «Nombramientos SMS» que <a href="https://murcia.satse.es/">publica a diario SATSE Región de Murcia</a>: para cada área, ámbito y tipo de contrato, la puntuación más baja con la que se asignó ese día.</p>
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  <p id="estado" class="aviso"></p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 27 (10 dic 2026)</p>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
@@ -1234,7 +1235,16 @@ $("instalar").addEventListener("click", async () => {
  if (aviso) { aviso.prompt(); const r = await aviso.userChoice; aviso = null; if (r.outcome === "accepted") { $("instalar").style.display = "none"; return; } }
  mostrarPasos();
 });
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+ // Si hay una versión nueva, se instala y la app se recarga sola una vez
+ const habiaControl = !!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+  reg.update().catch(() => {});
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+ }).catch(() => {});
+ let recargada = false;
+ navigator.serviceWorker.addEventListener("controllerchange", () => { if (habiaControl && !recargada) { recargada = true; location.reload(); } });
+}
 
 cargar();
 }

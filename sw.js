@@ -1,5 +1,5 @@
 // Guarda la app para abrirla sin conexión; los datos siempre se piden a la red primero.
-const CACHE = "bolsa-sms-v26";
+const CACHE = "bolsa-sms-v27";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 
 self.addEventListener("install", (e) => {
@@ -12,8 +12,10 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.hostname.endsWith("supabase.co")) return; // los datos los gestiona la app
   if (e.request.method !== "GET") return;
+  // La página y los ficheros de la app se piden siempre frescos (sin la caché del navegador) para que los cambios salgan al momento
+  const fresco = e.request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/") || url.pathname.endsWith(".json") || url.pathname.endsWith(".webmanifest");
   e.respondWith(
-    fetch(e.request).then((r) => {
+    fetch(e.request, fresco ? { cache: "no-cache" } : undefined).then((r) => {
       const copy = r.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy));
       return r;
