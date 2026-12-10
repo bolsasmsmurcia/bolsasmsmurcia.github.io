@@ -37,6 +37,8 @@ button.pri{background:var(--ac);color:#fff;border:0;font-weight:700}
 input{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 12px}
 button:focus-visible,input:focus-visible{outline:3px solid var(--ac2);outline-offset:2px}
 [hidden]{display:none!important}
+.sugs{display:grid;gap:10px}.sug{border-top:1px solid var(--line);padding-top:10px}.sug:first-child{border-top:0;padding-top:0}
+.sug p{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}.sug small{color:var(--mut);font-size:13px}
 .err{color:var(--ac);font-size:14px;min-height:1.2em}
 </style>
 </head>
@@ -86,6 +88,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac2);outline-of
   <h2>Versión de la app que usa la gente</h2>
   <p class="mut">Últimos 7 días. Cada móvil cuenta con la versión más nueva que ha abierto. La versión actual es la de arriba.</p>
   <table><tbody id="t-ver"></tbody></table>
+ </section>
+
+ <section class="card">
+  <h2>Sugerencias recibidas</h2>
+  <div id="l-sug" class="sugs"></div>
  </section>
 
  <section class="card">
@@ -182,6 +189,8 @@ async function cargar() {
  }
  pintar(data);
  const { data: vs } = await sb.rpc("bolsa_sms_admin_versiones");
+ const { data: sg } = await sb.rpc("bolsa_sms_admin_sugerencias");
+ $("l-sug").innerHTML = sg && sg.length ? sg.map((x) => `<div class="sug"><p>${esc(x.texto)}</p><small>nº ${x.id} · ${cuando(x.creado)}${x.contacto ? " · contacto: " + esc(x.contacto) : ""}${x.version ? " · versión " + x.version : ""}</small></div>`).join("") : '<p class="mut">Todavía no ha llegado ninguna.</p>';
  let ult = 0; try { ult = (await (await fetch("../version.json?t=" + Date.now(), { cache: "no-store" })).json()).version; } catch {}
  $("t-ver").innerHTML = vs && vs.length ? filas(vs.map((x, i) => [x.v ? `Versión ${x.v}${x.v >= ult ? " (la última)" : " · ya les sale el aviso"}` : "Versión 42", `${n(x.d7)} (${n(x.hoy)} hoy · ${n(x.inst)} instalada)`]))
   : "<tr><td>Aún no hay datos: se cuenta desde la versión 42</td><td></td></tr>";

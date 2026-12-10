@@ -245,6 +245,7 @@ header .b-refrescar{margin:0}
   <div class="pastillas">
    <button type="button" id="b-push" class="b-push">🔔 Avisos</button>
    <button type="button" id="b-tel" class="b-push">📞 Teléfonos</button>
+   <button type="button" id="b-sug" class="b-push">💡 Sugerencias</button>
    <button type="button" id="b-refrescar" class="b-push b-refrescar" aria-label="Actualizar la app" title="Actualizar la app">🔄 Actualizar</button>
   </div>
   <div id="push-msg" class="sync"></div>
@@ -301,6 +302,17 @@ header .b-refrescar{margin:0}
   <details class="inst-otro"><summary>¿Tienes otro móvil o navegador?</summary><div id="inst-otros"></div></details>
   <div class="acciones"><button type="submit" class="b-prim">Entendido</button></div>
   <button type="submit" class="cerrar" aria-label="Cerrar">×</button>
+ </form>
+</dialog>
+<dialog id="dlg-sug" aria-labelledby="sug-t">
+ <form id="f-sug" style="max-height:calc(100dvh - 40px);overflow:auto">
+  <h2 id="sug-t">💡 Sugerencias</h2>
+  <p class="nota">¿Has visto algo que corregir o se te ocurre algo para mejorar la app? Cuéntalo aquí y llegará directamente a quien la hace.</p>
+  <label class="campo">Tu sugerencia o corrección<textarea id="sug-texto" rows="5" maxlength="2000" required placeholder="Por ejemplo: en el área VI falta el consultorio de…"></textarea></label>
+  <label class="campo">Tu correo o teléfono <small>(opcional, solo si quieres respuesta)</small><input id="sug-contacto" maxlength="120" autocomplete="email"></label>
+  <p id="sug-msg" class="msg" role="status"></p>
+  <div class="acciones"><button type="submit" class="b-prim" id="sug-enviar">Enviar</button></div>
+  <button type="button" class="cerrar" id="sug-cerrar" aria-label="Cerrar">×</button>
  </form>
 </dialog>
 <dialog id="dlg-tel" aria-labelledby="tel-t">
@@ -402,14 +414,14 @@ header .b-refrescar{margin:0}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 50 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 51 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 50; // súbelo también en version.json en cada actualización
+const VERSION_APP = 51; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -1424,6 +1436,23 @@ $("tel-lista").innerHTML = TELEFONOS.map(([t, nums, notas = []]) => `<details><s
  nums.map((n) => n.startsWith("mail:") ? `<li><a class="mail" href="mailto:${esc(n.slice(5))}">✉️ ${esc(n.slice(5))}</a></li>` : `<li><a href="tel:+34${n.replace(/\s/g, "")}">${esc(n)}</a></li>`).join("")
 }${notas.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul></details>`).join("");
 $("b-tel").onclick = () => { try { $("dlg-tel").showModal(); } catch { $("dlg-tel").setAttribute("open", ""); } };
+
+// Sugerencias: se guardan y llegan por correo a quien hace la app
+const dlgSug = $("dlg-sug");
+$("b-sug").onclick = () => { msg("sug-msg", ""); $("sug-enviar").disabled = false; try { dlgSug.showModal(); } catch { dlgSug.setAttribute("open", ""); } };
+$("sug-cerrar").onclick = () => { dlgSug.close?.(); dlgSug.removeAttribute("open"); };
+$("f-sug").addEventListener("submit", async (e) => {
+ e.preventDefault();
+ const t = $("sug-texto").value.trim();
+ if (t.length < 5) return msg("sug-msg", "Escribe un poco más para poder entenderlo.");
+ $("sug-enviar").disabled = true; msg("sug-msg", "Enviando…");
+ try {
+  const r = await fetch(API.replace("/rest/v1/rpc/", "/functions/v1/bolsa-sms-sugerencia"), { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ texto: t, contacto: $("sug-contacto").value.trim() || null, version: VERSION_APP }) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || ""); }
+  $("sug-texto").value = ""; $("sug-contacto").value = "";
+  msg("sug-msg", "✓ ¡Gracias! Tu sugerencia ha llegado.", true);
+ } catch (err) { $("sug-enviar").disabled = false; msg("sug-msg", /muchas|más/.test(err.message) ? err.message : "No se ha podido enviar. Revisa la conexión e inténtalo otra vez."); }
+});
 for (const id of ["b-refrescar", "b-refrescar2"]) $(id).onclick = (e) => refrescarApp(e.currentTarget);
 
 // Aviso de versión nueva: compara esta versión con la publicada en version.json
