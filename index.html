@@ -110,8 +110,9 @@ dialog h2{margin:0;font-size:22px}
 .b-prim:disabled{opacity:.6}
 .b-link{all:unset;cursor:pointer;color:var(--crim2);text-decoration:underline;font-size:14px;padding:8px 0}
 .cerrar{position:absolute;top:10px;right:12px;font-size:28px;line-height:1;background:none;border:0;color:var(--muted);width:44px;height:44px;cursor:pointer}
-.vistas{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px}
-.vista{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:10px;padding:10px;min-height:44px;background:none;color:var(--muted);cursor:pointer}
+[hidden]{display:none!important}
+.vistas{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px}
+.vista{font:inherit;font-weight:700;font-size:14px;line-height:1.15;border:0;border-radius:10px;padding:8px 4px;min-height:44px;background:none;color:var(--muted);cursor:pointer}
 .vista[aria-selected=true]{background:var(--crim2);color:light-dark(#fff,#141011)}
 .dias{flex-wrap:nowrap !important;overflow-x:auto !important;padding-top:12px}
 .dias[hidden]{display:none}.dias b{width:auto !important;flex:none}
@@ -126,6 +127,23 @@ dialog h2{margin:0;font-size:22px}
 .avisos{margin-top:14px;background:light-dark(#fff8e6,#2a2414);border:1px solid light-dark(#f0dca0,#4a3f1f);border-radius:14px;padding:14px 16px}
 .avisos[hidden]{display:none}
 .borrar-cuenta{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.peligro{color:var(--crim2);font-weight:700}
+.meritos{display:grid;gap:12px;margin-top:6px}
+.m-total{position:sticky;top:0;z-index:3;background:var(--crim2);color:light-dark(#fff,#141011);border-radius:16px;padding:14px 16px;display:grid;gap:6px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.m-total strong{font-size:28px;line-height:1}.m-total .m-sub{font-size:13px;opacity:.9}
+.m-total button{font:inherit;font-weight:700;font-size:14px;background:#fff;color:var(--crim);border:0;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;justify-self:start}
+.nota-m{margin:0;font-size:14px;color:var(--muted)}
+.m-sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px 10px}
+.m-sec>summary{cursor:pointer;font-weight:800;font-size:17px;padding:12px 0;display:flex;justify-content:space-between;gap:10px}
+.m-it{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
+.m-cab{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.m-cab b{font-size:15px}.m-cab small{display:block;color:var(--muted);font-weight:400;font-size:13px;margin-top:2px}
+.m-pts{font-weight:800;color:var(--crim2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.m-pts.tope::after{content:" (máx.)";font-weight:600;font-size:12px;color:var(--muted)}
+.m-campos{display:flex;flex-wrap:wrap;gap:8px}
+.m-campos label{display:grid;gap:4px;font-size:13px;font-weight:600;flex:1 1 130px}
+.m-campos input,.m-campos select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%;box-sizing:border-box}
+.m-campos label.check{display:flex;align-items:center;gap:10px;font-size:15px;flex-basis:100%}
+.m-campos input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--crim2)}
 .rech{margin-top:6px}.rech ul{list-style:none;padding:0;display:grid;gap:10px}.rech summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}.rech li{opacity:.75}
 .avisos h2{margin:0;font-size:17px}.avisos h2 span{white-space:nowrap;font-size:12px;font-weight:700;background:var(--gold);color:#1d1416;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .nota-av{margin:4px 0 8px;font-size:13px;color:var(--muted)}
@@ -194,7 +212,7 @@ dialog h2{margin:0;font-size:22px}
   <div id="v-dentro" hidden>
    <p>Has entrado como <strong id="dlg-email"></strong>. Tus puntos se guardan solos cada vez que los cambias.</p>
    <p class="msg" id="dlg-msg2" role="alert"></p>
-   <div class="acciones"><button type="button" class="b-prim" id="b-salir">Salir</button><button type="button" class="b-link" id="b-borrar">Borrar mis puntos guardados</button></div>
+   <div class="acciones"><button type="button" class="b-prim" id="b-salir">Salir</button><button type="button" class="b-link" id="b-borrar">Borrar mis puntos y méritos guardados</button></div>
    <div class="acciones borrar-cuenta"><button type="button" class="b-link peligro" id="b-borrar-cuenta">Borrar mi cuenta</button></div>
   </div>
   <div id="v-nueva" hidden>
@@ -238,6 +256,7 @@ dialog h2{margin:0;font-size:22px}
  <div class="vistas" role="tablist" aria-label="Vista">
   <button type="button" role="tab" class="vista" data-vista="posicion">Mi posición</button>
   <button type="button" role="tab" class="vista" data-vista="dia">Contratos del día</button>
+  <button type="button" role="tab" class="vista" data-vista="meritos">Mis méritos</button>
  </div>
  <div class="barra-f">
   <button type="button" id="b-filtros" class="b-filtros" aria-expanded="false" aria-controls="panel-f">Filtros<span id="n-filtros"></span></button>
@@ -259,6 +278,12 @@ dialog h2{margin:0;font-size:22px}
   <label>Ordenar <select id="orden"><option value="cerca">Mis mejores opciones</option><option value="area">Por área</option><option value="fecha">Llamamiento más reciente</option></select></label>
  </div>
  <ul class="lista" id="lista"></ul>
+ <section id="meritos" class="meritos" hidden>
+  <div class="m-total" id="m-total"></div>
+  <p class="nota-m">Calcula tu puntuación con el baremo de la bolsa. Es <strong>orientativa</strong>: la oficial es la que publica el SMS tras revisar tus méritos (los servicios en el SMS y en la CARM los cuenta de oficio). Puedes poner decimales: 1,5 meses.</p>
+  <div id="m-form"></div>
+  <p class="nota-m" id="m-fuente"></p>
+ </section>
 </main>
 
 <section class="info"><div class="wrap">
@@ -437,6 +462,7 @@ function pintarFiltros() {
  $("f-nom").hidden = false;
  for (const b of document.querySelectorAll(".vista")) b.setAttribute("aria-selected", b.dataset.vista === S.vista);
  $("dias").hidden = S.vista !== "dia"; $("subdia").hidden = S.vista !== "dia";
+ if (S.vista === "meritos") return;
  if (S.vista === "dia") return pintarFiltrosDia();
  const act = S.filas.filter((f) => f.actual);
  const noms = [...new Set(act.map((f) => f.nombramiento))].sort((a, b) => Object.keys(NOM).indexOf(a) - Object.keys(NOM).indexOf(b));
@@ -561,6 +587,10 @@ function pintarDia() {
 }
 
 function pintar() {
+ const mer = S.vista === "meritos";
+ for (const el of [document.querySelector(".barra-f"), document.querySelector(".barra"), $("lista")]) el.hidden = mer;
+ $("meritos").hidden = !mer;
+ if (mer) { $("panel-f").hidden = true; $("avisos").hidden = true; return pintarMeritos(); }
  if (S.vista === "dia") return pintarDia();
  $("avisos").hidden = true;
  const mis = misPuntos();
@@ -832,32 +862,135 @@ if (sb) {
  $("b-borrar").onclick = async () => {
   if ($("b-borrar").dataset.ok !== "1") { $("b-borrar").dataset.ok = "1"; $("b-borrar").textContent = "Pulsa otra vez para confirmar"; return; }
   const { error } = await sb.rpc("bolsa_sms_borrar_mis_datos");
-  $("b-borrar").dataset.ok = ""; $("b-borrar").textContent = "Borrar mis puntos guardados";
+  $("b-borrar").dataset.ok = ""; $("b-borrar").textContent = "Borrar mis puntos y méritos guardados";
   if (error) return msg("dlg-msg2", errTxt(error));
-  S.pts = {}; store.set("pts", {}); $("mis").value = ""; pintar(); pintarSync();
-  msg("dlg-msg2", "Tus puntos se han borrado de la cuenta y de este dispositivo.", true);
+  S.pts = {}; store.set("pts", {}); $("mis").value = "";
+  S.meritos = { general: {}, especialista: {} }; store.set("meritos:general", {}); store.set("meritos:especialista", {}); pintar(); pintarSync();
+  msg("dlg-msg2", "Tus puntos y méritos se han borrado de la cuenta y de este dispositivo.", true);
  };
  $("b-borrar-cuenta").onclick = async () => {
   const b = $("b-borrar-cuenta");
-  if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Se borrará tu cuenta y todos tus puntos. Pulsa otra vez para confirmar"; return; }
+  if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Se borrará tu cuenta con tus puntos y méritos. Pulsa otra vez para confirmar"; return; }
   b.disabled = true;
   const { error } = await sb.rpc("bolsa_sms_borrar_cuenta");
   b.disabled = false; b.dataset.ok = ""; b.textContent = "Borrar mi cuenta";
   if (error) return msg("dlg-msg2", errTxt(error));
   await sb.auth.signOut({ scope: "local" });
-  S.pts = {}; store.set("pts", {}); $("mis").value = ""; pintar(); pintarSync();
+  S.pts = {}; store.set("pts", {}); $("mis").value = "";
+  S.meritos = { general: {}, especialista: {} }; store.set("meritos:general", {}); store.set("meritos:especialista", {}); pintar(); pintarSync();
   msg("dlg-msg", "Tu cuenta y tus puntos se han borrado.", true);
  };
  sb.auth.onAuthStateChange((ev, session) => {
   const antes = usuario?.id;
   usuario = session?.user || null;
   if (ev === "PASSWORD_RECOVERY") { $("dlg").dataset.recup = "1"; abrir(); }
-  if (usuario && usuario.id !== antes) setTimeout(traerPuntos, 0);
+  if (usuario && usuario.id !== antes) { setTimeout(traerPuntos, 0); setTimeout(traerMeritos, 0); }
   if ((usuario?.id || null) !== (antes || null)) setTimeout(() => cargarMias(true), 0);
   pintarSync(); if ($("dlg").open) vista();
  });
 } else { $("b-cuenta").hidden = true; }
 pintarSync();
+
+// --- Calculadora de méritos (baremos de las bolsas de Enfermería del SMS) ---
+// Enfermería: baremo unificado, Anexo III (murciasalud archivo 301174).
+// Especialidades: baremo de Diplomado Sanitario Especialista, Anexo II (murciasalud archivo 469234).
+const n2 = (v) => { const x = parseFloat(String(v ?? "").replace(",", ".")); return x > 0 ? x : 0; };
+const BAREMOS = {
+ general: { nombre: "Enfermería", fuente: "Baremo unificado de la bolsa de Enfermería del SMS (convocatoria de 31 de octubre de 2014 y siguientes).", topeA: 95, topeB: 200, items: [
+  { s: "A", id: "A1", t: "Expediente académico", a: "Del título de Enfermería / DUE. Se divide entre el total de asignaturas.", f: [["mh", "Matrículas o sobresalientes"], ["no", "Notables"], ["tot", "Total de asignaturas"]], max: 20, c: (v) => n2(v.tot) ? (n2(v.mh) * 20 + n2(v.no) * 16) / n2(v.tot) : 0 },
+  { s: "A", id: "A2", t: "Premio extraordinario fin de carrera", f: [["si", "Lo tengo", "check"]], max: 4, c: (v) => v.si ? 4 : 0 },
+  { s: "A", id: "A3", t: "Otra licenciatura o grado sanitario", a: "Distinto al exigido. 20 puntos por título.", f: [["n", "Nº de títulos"]], max: 20, c: (v) => n2(v.n) * 20 },
+  { s: "A", id: "A4", t: "Títulos de especialista de Enfermería", a: "5 puntos por título.", f: [["n", "Nº de títulos"]], max: 10, c: (v) => n2(v.n) * 5 },
+  { s: "A", id: "A5", t: "Cursos", a: "Organizados o acreditados por organismos públicos, colegios, sociedades científicas o de interés científico. 0,04 puntos por hora.", f: [["h", "Horas"]], max: 20, c: (v) => n2(v.h) * 0.04 },
+  { s: "A", id: "A6", t: "Ponencias y comunicaciones", a: "En congresos o reuniones científicas. 0,50 por cada una.", f: [["n", "Nº"]], max: 4, c: (v) => n2(v.n) * 0.5 },
+  { s: "A", id: "A7", t: "Publicaciones o premios de investigación", a: "0,50 por cada una.", f: [["n", "Nº"]], max: 4, c: (v) => n2(v.n) * 0.5 },
+  { s: "A", id: "A8", t: "Doctorado", f: [["d", "Grado", "sel", [["0", "No"], ["9", "Doctor/a"], ["15", "Doctor/a, tesis sobresaliente"], ["18", "Doctor/a, tesis cum laude"]]]], max: 18, c: (v) => n2(v.d) },
+  { s: "A", id: "A9", t: "Máster universitario oficial", a: "6 puntos por máster.", f: [["n", "Nº de másteres"]], max: 12, c: (v) => n2(v.n) * 6 },
+  { s: "B", id: "B1", t: "Enfermera/o en la Administración pública, jornada completa", a: "1 punto por mes.", f: [["m", "Meses"]], max: 180, c: (v) => n2(v.m) },
+  { s: "B", id: "B2", t: "Enfermera/o en la Administración pública, jornada parcial", a: "1 punto por cada 130 horas.", f: [["h", "Horas"]], max: 180, c: (v) => n2(v.h) / 130 },
+  { s: "B", id: "B3", t: "Enfermera/o en la sanidad privada", a: "0,50 por mes completo a jornada completa.", f: [["m", "Meses"]], max: 60, c: (v) => Math.floor(n2(v.m)) * 0.5 },
+  { s: "B", id: "B4", t: "Personal fijo de una Administración pública", a: "Funcionario/a, laboral o estatutario/a fijo/a.", f: [["si", "Lo soy", "check"]], max: 20, c: (v) => v.si ? 20 : 0 },
+  { s: "B", id: "B5", t: "Ejercicios aprobados en la última oposición del SMS", a: "De la misma opción (no promoción interna). 30 por ejercicio. Lo valora el SMS de oficio.", f: [["n", "Nº de ejercicios"]], max: 30, c: (v) => n2(v.n) * 30 },
+  { s: "B", id: "B6", t: "Administración pública en otras categorías", a: "Distintas de enfermería. 0,20 por mes.", f: [["m", "Meses"]], max: 38, c: (v) => n2(v.m) * 0.2 },
+  { s: "B", id: "B7", t: "Puestos de enfermera/o especialista", a: "En la Administración pública, con título de especialista exigido. 0,60 por mes.", f: [["m", "Meses"]], max: 114, c: (v) => n2(v.m) * 0.6 },
+  { s: "B", id: "B8", t: "Enfermería en entes del sector público", a: "Fuera de la Administración en sentido estricto, desde el 1 de noviembre de 2014. 0,60 por mes.", f: [["m", "Meses"]], max: 80, c: (v) => n2(v.m) * 0.6 },
+ ] },
+ especialista: { nombre: "Especialidades de Enfermería", fuente: "Baremo de Diplomado Sanitario Especialista de las bolsas del SMS (Anexo II, 2020). Revisa la convocatoria de tu especialidad por si hay diferencias.", topeA: 95, topeB: 190, items: [
+  { s: "A", id: "A1", t: "Expediente académico", a: "Del título de Enfermería. Se divide entre el total de asignaturas.", f: [["mh", "Matrículas o sobresalientes"], ["no", "Notables"], ["tot", "Total de asignaturas"]], max: 15, c: (v) => n2(v.tot) ? (n2(v.mh) * 15 + n2(v.no) * 12) / n2(v.tot) : 0 },
+  { s: "A", id: "A2", t: "Otra titulación sanitaria", a: "Que habilite para otra profesión sanitaria. 30 por título.", f: [["n", "Nº de títulos"]], max: 30, c: (v) => n2(v.n) * 30 },
+  { s: "A", id: "A3", t: "Premio extraordinario", f: [["r", "Regional (3)", "check"], ["na", "Nacional (6)", "check"]], max: 9, c: (v) => (v.r ? 3 : 0) + (v.na ? 6 : 0) },
+  { s: "A", id: "A4", t: "Cursos", a: "Organizados o acreditados por organismos públicos, sociedades científicas o de interés científico-sanitario. 0,043 por hora.", f: [["h", "Horas"]], max: 30, c: (v) => n2(v.h) * 0.043 },
+  { s: "A", id: "A5", t: "Ponencias y comunicaciones", f: [["p", "Como primer firmante (0,15)"], ["o", "Como otro firmante (0,075)"]], max: 6, c: (v) => n2(v.p) * 0.15 + n2(v.o) * 0.075 },
+  { s: "A", id: "A6", t: "Publicaciones", f: [["p", "Artículos o capítulos, primer firmante (0,40)"], ["o", "Artículos o capítulos, otro firmante (0,20)"], ["l", "Libros, autor/a o director/a (3)"], ["lo", "Libros, otro autor/a (1)"]], max: 6, c: (v) => n2(v.p) * 0.4 + n2(v.o) * 0.2 + n2(v.l) * 3 + n2(v.lo) },
+  { s: "A", id: "A7", t: "Doctorado", f: [["d", "Grado", "sel", [["0", "No"], ["9", "Doctor/a"], ["15", "Doctor/a, tesis sobresaliente"], ["18", "Doctor/a, tesis cum laude"]]]], max: 18, c: (v) => n2(v.d) },
+  { s: "A", id: "A8", t: "Máster universitario oficial", a: "6 puntos por máster.", f: [["n", "Nº de másteres"]], max: 12, c: (v) => n2(v.n) * 6 },
+  { s: "B", id: "B1", t: "En tu especialidad, en la Administración pública", a: "1 punto por mes.", f: [["m", "Meses"]], max: 190, c: (v) => n2(v.m) },
+  { s: "B", id: "B2", t: "En tu especialidad, en la sanidad privada", a: "0,25 por mes.", f: [["m", "Meses"]], max: 30, c: (v) => n2(v.m) * 0.25 },
+  { s: "B", id: "B3", t: "Administración pública en otras categorías", a: "Distintas de enfermería. 0,20 por mes.", f: [["m", "Meses"]], max: 38, c: (v) => n2(v.m) * 0.2 },
+  { s: "B", id: "B4", t: "Otro título de especialista de Enfermería", a: "Distinto al de esta bolsa.", f: [["si", "Lo tengo", "check"]], max: 20, c: (v) => v.si ? 20 : 0 },
+  { s: "B", id: "B5", t: "Ejercicios aprobados en la última oposición del SMS", a: "De la misma opción (no promoción interna). 15 por ejercicio. Lo valora el SMS de oficio.", f: [["n", "Nº de ejercicios"]], max: 30, c: (v) => n2(v.n) * 15 },
+  { s: "B", id: "B6", t: "Como enfermera/o general u otra especialidad", a: "En la Administración pública, desde el 1 de noviembre de 2014. 0,60 por mes.", f: [["m", "Meses"]], max: 114, c: (v) => n2(v.m) * 0.6 },
+  { s: "B", id: "B7", t: "En tu especialidad, en entes del sector público", a: "Fuera de la Administración en sentido estricto, desde el 1 de noviembre de 2014. 0,40 por mes.", f: [["m", "Meses"]], max: 77, c: (v) => n2(v.m) * 0.4 },
+ ] },
+};
+const baremoDe = (cat) => cat === "Enfermería" ? "general" : "especialista";
+S.meritos = { general: store.get("meritos:general", {}), especialista: store.get("meritos:especialista", {}) };
+const fmtP = (x) => x.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+function calcMeritos(clave) {
+ const B = BAREMOS[clave], d = S.meritos[clave] || {}, por = {};
+ let A = 0, Bp = 0;
+ for (const it of B.items) { const crudo = it.c(d[it.id] || {}); const p = Math.min(crudo, it.max); por[it.id] = { p, tope: crudo > it.max }; if (it.s === "A") A += p; else Bp += p; }
+ const a = Math.min(A, B.topeA), b = Math.min(Bp, B.topeB);
+ return { por, a, b, topeA: A > B.topeA, topeB: Bp > B.topeB, total: Math.round((a + b) * 1000) / 1000 };
+}
+function pintarTotalMeritos() {
+ const clave = baremoDe(S.cat), r = calcMeritos(clave), B = BAREMOS[clave];
+ $("m-total").innerHTML = `<span class="m-sub">${esc(B.nombre)} · tu puntuación según el baremo</span><strong>${fmtP(r.total)} pts</strong>
+  <span class="m-sub">Académicos ${fmtP(r.a)}${r.topeA ? " (máx.)" : ""} · Profesionales ${fmtP(r.b)}${r.topeB ? " (máx.)" : ""}</span>
+  ${r.total ? `<button type="button" id="m-usar">Usar como mis puntos en ${esc((CATS.find(([v]) => v === S.cat) || [, S.cat])[1])}</button>` : ""}`;
+ for (const [id, x] of Object.entries(r.por)) { const el = document.querySelector(`[data-mp="${id}"]`); if (el) { el.textContent = fmtP(x.p); el.classList.toggle("tope", x.tope); } }
+ for (const sec of ["A", "B"]) { const el = document.querySelector(`[data-ms="${sec}"]`); if (el) el.textContent = `${fmtP(sec === "A" ? r.a : r.b)} / ${sec === "A" ? B.topeA : B.topeB}`; }
+}
+function pintarMeritos() {
+ const clave = baremoDe(S.cat), B = BAREMOS[clave], d = S.meritos[clave] ||= {};
+ const campo = (it, [k, lab, tipo, ops]) => {
+  const v = d[it.id]?.[k], nm = `${it.id}.${k}`;
+  if (tipo === "check") return `<label class="check"><input type="checkbox" data-m="${nm}"${v ? " checked" : ""}> ${esc(lab)}</label>`;
+  if (tipo === "sel") return `<label>${esc(lab)}<select data-m="${nm}">${ops.map(([o, t]) => `<option value="${o}"${String(v ?? "0") === o ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+  return `<label>${esc(lab)}<input inputmode="decimal" autocomplete="off" data-m="${nm}" value="${esc(v ?? "")}" placeholder="0"></label>`;
+ };
+ const sec = (s, tit) => `<details class="m-sec" open><summary><span>${tit}</span><span class="m-pts" data-ms="${s}"></span></summary>${B.items.filter((it) => it.s === s).map((it) =>
+  `<div class="m-it"><div class="m-cab"><b>${it.id} · ${esc(it.t)}${it.a ? `<small>${esc(it.a)} Máx. ${it.max}.</small>` : `<small>Máx. ${it.max}.</small>`}</b><span class="m-pts" data-mp="${it.id}"></span></div>
+   <div class="m-campos">${it.f.map((f) => campo(it, f)).join("")}</div></div>`).join("")}</details>`;
+ $("m-form").innerHTML = sec("A", `A) Méritos académicos <small>(máx. ${B.topeA})</small>`) + sec("B", `B) Méritos profesionales <small>(máx. ${B.topeB})</small>`);
+ $("m-fuente").textContent = "Fuente: " + B.fuente + (usuario ? " Tus méritos se guardan en tu cuenta." : " Se guardan en este dispositivo; entra con tu cuenta para tenerlos en cualquier móvil.");
+ pintarTotalMeritos();
+}
+let tMer;
+$("meritos").addEventListener("input", (e) => {
+ const el = e.target.closest("[data-m]"); if (!el) return;
+ const [id, k] = el.dataset.m.split("."), clave = baremoDe(S.cat), d = S.meritos[clave] ||= {};
+ if (el.type === "text" || el.inputMode === "decimal") el.value = el.value.replace(/[^\d.,]/g, "");
+ (d[id] ||= {})[k] = el.type === "checkbox" ? el.checked : el.value;
+ store.set("meritos:" + clave, d); pintarTotalMeritos();
+ clearTimeout(tMer); tMer = setTimeout(() => { if (sb && usuario) sb.rpc("bolsa_sms_guardar_meritos", { p_baremo: clave, p_datos: d }).then(() => {}); }, 800);
+});
+$("meritos").addEventListener("click", (e) => {
+ if (!e.target.closest("#m-usar")) return;
+ const r = calcMeritos(baremoDe(S.cat)), v = String(r.total).replace(".", ",");
+ S.pts[S.cat] = v; $("mis").value = v; guardarPuntos(S.cat); pintarSync();
+ e.target.textContent = "✓ Puesto como tus puntos"; setTimeout(pintarTotalMeritos, 1800);
+});
+async function traerMeritos() {
+ if (!sb || !usuario) return;
+ const { data } = await sb.rpc("bolsa_sms_mis_meritos");
+ const srv = Object.fromEntries((data || []).filter((r) => Object.keys(r.datos || {}).length).map((r) => [r.baremo, r.datos]));
+ for (const k of Object.keys(BAREMOS)) {
+  if (srv[k]) { S.meritos[k] = srv[k]; store.set("meritos:" + k, srv[k]); }
+  else if (Object.keys(S.meritos[k] || {}).length) sb.rpc("bolsa_sms_guardar_meritos", { p_baremo: k, p_datos: S.meritos[k] }).then(() => {});
+ }
+ if (S.vista === "meritos") pintarMeritos();
+}
 
 let t;
 $("mis").addEventListener("input", (e) => {
