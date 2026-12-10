@@ -280,7 +280,7 @@ dialog h2{margin:0;font-size:22px}
 <dialog id="dlg-tel" aria-labelledby="tel-t">
  <form method="dialog" style="max-height:calc(100dvh - 40px);overflow:auto">
   <h2 id="tel-t">📞 Teléfonos de interés</h2>
-  <p class="nota">Pulsa un número para llamar. Recopilados por <strong>Sanitarios Unidos Región de Murcia</strong> (actualizados a principios de febrero): alguno puede haber cambiado o ya no existir.</p>
+  <p class="nota">Pulsa un número para llamar. Alguno puede haber cambiado o ya no existir.</p>
   <div id="tel-lista" class="tel-lista"></div>
   <div class="acciones"><button type="submit" class="b-prim">Cerrar</button></div>
   <button type="submit" class="cerrar" aria-label="Cerrar">×</button>
@@ -376,14 +376,14 @@ dialog h2{margin:0;font-size:22px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 48 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 49 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 48; // súbelo también en version.json en cada actualización
+const VERSION_APP = 49; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -1370,7 +1370,7 @@ async function refrescarApp(b) {
  const u = new URL(location.href); u.searchParams.set("v", Date.now()); location.replace(u.toString());
 }
 
-// Teléfonos de interés (recopilados por Sanitarios Unidos Región de Murcia)
+// Teléfonos de interés
 const TELEFONOS = [
  ["Habitamia", ["968 288 044","968 288 098","968 288 143","968 288 152","968 288 165","968 288 166","968 288 177","968 288 178","968 288 181","968 288 182","968 288 183","968 288 185","968 288 276","968 288 413","968 288 451","968 288 482","968 306 353","968 365 143"]],
  ["Arrixaca · Centralita", ["968 369 500"]],
