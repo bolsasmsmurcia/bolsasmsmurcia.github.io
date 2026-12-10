@@ -308,6 +308,7 @@ dialog h2{margin:0;font-size:22px}
   <div class="fila" id="f-nom" role="group" aria-label="Tipo de nombramiento"><b>Contrato</b></div>
   <div class="fila" id="f-area" role="group" aria-label="Área de salud"><b>Área</b></div>
   <div class="fila" id="f-amb" role="group" aria-label="Ámbito"><b>Ámbito</b></div>
+  <div class="fila" id="f-turno" role="group" aria-label="Turno"><b>Turno</b></div>
   <div class="acciones"><button type="button" class="b-prim" id="b-aplicar">Ver resultados</button><button type="button" class="b-link" id="b-limpiar">Quitar filtros</button></div>
  </div>
  <div class="subvistas" id="subdia" role="tablist" aria-label="Origen de los datos" hidden>
@@ -341,7 +342,7 @@ dialog h2{margin:0;font-size:22px}
   <p>Los <strong>contratos del día</strong> salen de los PDF «Nombramientos SMS» que <a href="https://murcia.satse.es/">publica a diario SATSE Región de Murcia</a>: para cada área, ámbito y tipo de contrato, la puntuación más baja con la que se asignó ese día.</p>
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 28 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 29 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
@@ -375,7 +376,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 // Puntos por bolsa: { "Enfermería": "112,5", ... } (texto tal como lo escribe la persona)
 const ptsIni = store.get("pts", null) ?? (store.get("mis", "") ? { [CATS[0][0]]: store.get("mis", "") } : {});
-let S = { margen: store.get("margen", 5), cat: store.get("cat", CATS[0][0]), pts: ptsIni, noms: store.get("noms", ["nombramientos temporales"]), tipos: store.get("tipos", []), vista: store.get("vista", "posicion"), sub: store.get("sub", "oficial"), dia: "", contratos: [], avisos: [],
+let S = { turno: store.get("turno", ""), margen: store.get("margen", 5), cat: store.get("cat", CATS[0][0]), pts: ptsIni, noms: store.get("noms", ["nombramientos temporales"]), tipos: store.get("tipos", []), vista: store.get("vista", "posicion"), sub: store.get("sub", "oficial"), dia: "", contratos: [], avisos: [],
           areas: store.get("areas", []), ambs: store.get("ambs", []), orden: store.get("orden", "cerca"), filas: [] };
 Object.defineProperty(S, "mis", { get() { return S.pts[S.cat] ?? ""; } });
 
@@ -430,6 +431,14 @@ function chips(el, titulo, items, sel, multi, onTap) {
 const toggle = (arr, v) => v === "*" ? [] : arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
 
 const enNoms = (f) => !S.noms.length || S.noms.includes(f.nombramiento);
+// Turno: "" todos, "general" o "disc" (cupo de discapacidad)
+// En «Mi posición» el turno de discapacidad es un tipo de llamamiento propio: si se elige, manda sobre el filtro de contrato
+const enPos = (f) => S.turno === "disc" ? f.nombramiento === "turno de discapacitados" : enNoms(f) && turnoOk(f.nombramiento === "turno de discapacitados");
+const turnoOk = (esDisc) => !S.turno || (S.turno === "disc") === !!esDisc;
+function pintarTurno() {
+ chips($("f-turno"), "Turno", [["", "Todos"], ["general", "General"], ["disc", "Discapacidad"]], S.turno, false,
+  (v) => { S.turno = v; store.set("turno", v); if (window.actualizarAvisosPush) window.actualizarAvisosPush(); pintarFiltros(); pintar(); });
+}
 // Interpreta la duración que escribe la gente («9 al 10», «1/07-30/09», «del 16 al 31 de julio»…)
 // usando el mes y el año del mensaje cuando no los pone.
 const MES = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12 };
@@ -508,17 +517,18 @@ function pintarFiltros() {
  for (const b of document.querySelectorAll(".vista")) b.setAttribute("aria-selected", b.dataset.vista === S.vista);
  $("dias").hidden = S.vista !== "dia"; $("subdia").hidden = S.vista !== "dia";
  if (S.vista === "meritos") return;
+ pintarTurno();
  if (S.vista === "dia") return pintarFiltrosDia();
  const act = S.filas.filter((f) => f.actual);
  const noms = [...new Set(act.map((f) => f.nombramiento))].sort((a, b) => Object.keys(NOM).indexOf(a) - Object.keys(NOM).indexOf(b));
  S.noms = S.noms.filter((n) => noms.includes(n));
  chips($("f-nom"), "Contrato", [["*", "Todos"], ...noms.map((n) => [n, NOM[n] || n])], S.noms, true,
   (v) => { S.noms = toggle(S.noms, v); store.set("noms", S.noms); pintarFiltros(); pintar(); });
- const areas = [...new Set(act.filter(enNoms).map((f) => f.area))]
+ const areas = [...new Set(act.filter(enPos).map((f) => f.area))]
   .sort((a, b) => (num(a) ?? 99) - (num(b) ?? 99));
  chips($("f-area"), "Área", [["*", "Todas"], ...areas.map((a) => [a, num(a) ? `${ROM[num(a)]} · ${AREAS[num(a)]}` : a])], S.areas, true,
   (v) => { S.areas = toggle(S.areas, v); store.set("areas", S.areas); pintarFiltros(); pintar(); });
- const ambs = [...new Set(act.filter(enNoms).map((f) => f.ambito))].sort();
+ const ambs = [...new Set(act.filter(enPos).map((f) => f.ambito))].sort();
  chips($("f-amb"), "Ámbito", [["*", "Todos"], ...ambs.map((a) => [a, AMB_CORTO[a] || a])], S.ambs, true,
   (v) => { S.ambs = toggle(S.ambs, v); store.set("ambs", S.ambs); pintarFiltros(); pintar(); });
  resumenFiltros();
@@ -527,17 +537,17 @@ const listaTxt = (arr, map, todos) => !arr.length ? todos : arr.length <= 2 ? ar
 const grupoDia = () => S.vista === "dia" && S.sub === "grupo";
 const nomsTxt = () => grupoDia() ? "" : S.vista === "dia" ? listaTxt(S.tipos, (t) => t, "todos los contratos") : listaTxt(S.noms, (n) => (NOM[n] || n).toLowerCase(), "todos los contratos");
 function resumenFiltros() {
- const n = (!grupoDia() && (S.vista === "dia" ? S.tipos : S.noms).length ? 1 : 0) + (S.areas.length ? 1 : 0) + (S.ambs.length ? 1 : 0);
+ const n = (!grupoDia() && (S.vista === "dia" ? S.tipos : S.noms).length ? 1 : 0) + (S.areas.length ? 1 : 0) + (S.ambs.length ? 1 : 0) + (S.turno ? 1 : 0);
  $("n-filtros").textContent = n ? String(n) : "";
  $("resumen-f").textContent = [nomsTxt(), listaTxt(S.areas, (a) => num(a) ? "Área " + ROM[num(a)] : a, "todas las áreas"),
-  listaTxt(S.ambs, (a) => AMB_CORTO[a] || a, "todos los ámbitos")].filter(Boolean).join(" · ");
+  listaTxt(S.ambs, (a) => AMB_CORTO[a] || a, "todos los ámbitos"), S.turno === "disc" ? "turno de discapacidad" : S.turno === "general" ? "turno general" : ""].filter(Boolean).join(" · ");
 }
 function panel(abrirlo) {
  $("panel-f").hidden = !abrirlo; $("b-filtros").setAttribute("aria-expanded", abrirlo);
 }
 $("b-filtros").onclick = () => panel($("panel-f").hidden);
 $("b-aplicar").onclick = () => { panel(false); $("cuenta").scrollIntoView({ behavior: "smooth", block: "start" }); };
-$("b-limpiar").onclick = () => { S.noms = []; S.tipos = []; store.set("tipos", []); S.areas = []; S.ambs = []; store.set("noms", []); store.set("areas", []); store.set("ambs", []); pintarFiltros(); pintar(); };
+$("b-limpiar").onclick = () => { S.turno = ""; store.set("turno", ""); S.noms = []; S.tipos = []; store.set("tipos", []); S.areas = []; S.ambs = []; store.set("noms", []); store.set("areas", []); store.set("ambs", []); pintarFiltros(); pintar(); };
 for (const b of document.querySelectorAll(".subvista")) b.onclick = () => { S.sub = b.dataset.sub; store.set("sub", S.sub); pintarFiltros(); pintar(); };
 for (const b of document.querySelectorAll(".vista")) b.onclick = () => { S.vista = b.dataset.vista; store.set("vista", S.vista); pintarFiltros(); pintar(); };
 const num = (area) => { const r = area.replace(/^Área\s+/i, "").trim(); const i = ROM.indexOf(r); return i > 0 ? i : null; };
@@ -568,7 +578,7 @@ function pintarDia() {
  if (!fechas.includes(S.dia)) S.dia = base.length ? fechas.find((f) => base.includes(f)) : hoy;
  chips($("dias"), "Día", fechas.map((f) => [f, new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })]), S.dia, false,
   (v) => { S.dia = v; pintar(); });
- const pasa = (c) => (!S.tipos.length || S.tipos.includes(c.tipo)) && (!S.areas.length || c.areasN.some((a) => S.areas.includes(a))) && (!S.ambs.length || S.ambs.includes(c.ambitoN));
+ const pasa = (c) => turnoOk(c.discapacidad) && (!S.tipos.length || S.tipos.includes(c.tipo)) && (!S.areas.length || c.areasN.some((a) => S.areas.includes(a))) && (!S.ambs.length || S.ambs.includes(c.ambitoN));
  const clave = (c) => [c.areas.join(","), c.ambito, c.tipo].join("|");
  const series = {};
  for (const c of [...S.contratos].sort((a, b) => a.fecha.localeCompare(b.fecha))) (series[clave(c)] ||= []).push(c);
@@ -576,7 +586,7 @@ function pintarDia() {
  const ord = { cerca: (a, b) => (a.dif == null ? b.puntos - a.puntos : b.dif - a.dif), area: (a, b) => a.areas[0] - b.areas[0] || a.ambito.localeCompare(b.ambito), fecha: (a, b) => b.puntos - a.puntos };
  filas.sort(ord[S.orden]);
  $("cuenta").textContent = `${filas.length} ${filas.length === 1 ? "contrato" : "contratos"}`;
- const pasaAv = (a) => (!S.areas.length || a.areasN.some((x) => S.areas.includes(x))) && (!S.ambs.length || S.ambs.includes(a.ambitoN));
+ const pasaAv = (a) => turnoOk(a.discapacidad === true) && (!S.areas.length || a.areasN.some((x) => S.areas.includes(x))) && (!S.ambs.length || S.ambs.includes(a.ambitoN));
  const avsDia = S.avisos.filter((a) => !a.oficial && a.dia === S.dia), avs = avsDia.filter(pasaAv);
  const d14 = new Date(); d14.setDate(d14.getDate() - 14); const d14t = d14.toLocaleDateString("sv-SE");
  function cercaLista() {
@@ -667,7 +677,7 @@ function pintar() {
  const clave = (f) => [f.nombramiento, f.area, f.ambito].join("|");
  const hist = {};
  for (const f of S.filas) (hist[clave(f)] ||= []).push(f);
- let filas = S.filas.filter((f) => f.actual && enNoms(f)
+ let filas = S.filas.filter((f) => f.actual && enPos(f)
    && (!S.areas.length || S.areas.includes(f.area)) && (!S.ambs.length || S.ambs.includes(f.ambito)));
  // Si hay dos convocatorias para el mismo puesto, se queda la de llamamiento más reciente
  const uno = {};
@@ -868,7 +878,7 @@ async function enviarSub(sub) {
  const mis = misPuntos(); if (mis == null) throw new Error("puntos");
  const j = sub.toJSON();
  const r = await fetch(API + "bolsa_sms_push_guardar", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" },
-  body: JSON.stringify({ p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_categoria: S.cat, p_puntos: mis, p_noms: S.noms, p_areas: S.areas, p_ambs: S.ambs }) });
+  body: JSON.stringify({ p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_categoria: S.cat, p_puntos: mis, p_noms: S.turno === "disc" ? ["turno de discapacitados"] : S.turno === "general" && !S.noms.length ? Object.keys(NOM).filter((k) => k !== "turno de discapacitados") : S.noms.filter((n) => S.turno !== "general" || n !== "turno de discapacitados"), p_areas: S.areas, p_ambs: S.ambs }) });
  if (!r.ok) throw new Error("servidor");
 }
 window.actualizarAvisosPush = async () => { try { if (!store.get("push", false)) return; const sub = await suscripcion(); if (sub && misPuntos() != null) await enviarSub(sub); pintarPush(); } catch {} };
