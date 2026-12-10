@@ -88,6 +88,7 @@ ul.lista{list-style:none;margin:0;padding:0 0 24px;display:grid;gap:10px}
 .marca small{display:block;font-weight:600;font-size:12px;opacity:.8}
 .b-claro{font:inherit;font-weight:700;font-size:14px;background:#fff;color:var(--crim);border:0;border-radius:999px;padding:8px 16px;min-height:40px;cursor:pointer}
 .sync{font-size:13px;margin-top:6px;opacity:.85;min-height:20px}
+.puesto{font-size:14px;margin-top:4px;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;line-height:1.35}.puesto strong{font-size:16px}
 .sync button{all:unset;text-decoration:underline;cursor:pointer;font-weight:600}
 dialog{border:0;border-radius:18px;padding:0;width:min(440px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(29,20,22,.55)}
@@ -174,6 +175,7 @@ dialog h2{margin:0;font-size:22px}
     <label class="lab" for="mis">Tus puntos en la bolsa</label>
     <div class="puntos"><input id="mis" inputmode="decimal" autocomplete="off" placeholder="0,000" aria-describedby="ayuda-puntos"><span>pts</span></div>
     <div id="sync" class="sync"></div>
+    <div id="puesto" class="puesto" hidden></div>
    </div>
    <div>
     <label class="lab" for="cat">Bolsa</label>
@@ -799,7 +801,7 @@ async function traerPuntos() {
  // Lo que solo esté en este dispositivo se sube; lo de la cuenta manda
  for (const [c, v] of Object.entries(S.pts)) if (!(c in servidor) && aNum(v) != null) { servidor[c] = v; sb.rpc("bolsa_sms_guardar_puntos", { p_categoria: c, p_puntos: aNum(v) }).then(() => {}); }
  S.pts = servidor; store.set("pts", S.pts);
- $("mis").value = S.mis; pintarSync(); pintar();
+ $("mis").value = S.mis; pintarSync(); pintar(); actualizarPuesto();
 }
 
 function guardarPuntos(cat) {
@@ -978,7 +980,7 @@ $("meritos").addEventListener("input", (e) => {
 $("meritos").addEventListener("click", (e) => {
  if (!e.target.closest("#m-usar")) return;
  const r = calcMeritos(baremoDe(S.cat)), v = String(r.total).replace(".", ",");
- S.pts[S.cat] = v; $("mis").value = v; guardarPuntos(S.cat); pintarSync();
+ S.pts[S.cat] = v; $("mis").value = v; guardarPuntos(S.cat); pintarSync(); actualizarPuesto();
  e.target.textContent = "✓ Puesto como tus puntos"; setTimeout(pintarTotalMeritos, 1800);
 });
 async function traerMeritos() {
@@ -992,13 +994,31 @@ async function traerMeritos() {
  if (S.vista === "meritos") pintarMeritos();
 }
 
+// --- Puesto en la lista oficial (solo puntos, sin nombres) ---
+let tPuesto;
+function actualizarPuesto() {
+ clearTimeout(tPuesto);
+ tPuesto = setTimeout(async () => {
+  const mis = misPuntos(), el = $("puesto");
+  if (mis == null) { el.hidden = true; return; }
+  try {
+   const [r] = await rpc("bolsa_sms_mi_puesto", { p_categoria: S.cat, p_puntos: mis });
+   if (!r || !r.total) { el.hidden = true; return; }
+   const puesto = r.por_encima + 1, pct = Math.max(0, Math.min(100, Math.round(100 * (r.total - puesto) / r.total)));
+   el.innerHTML = `Tu puesto en la lista: <strong>nº ${puesto.toLocaleString("es-ES")}</strong> de ${r.total.toLocaleString("es-ES")}${r.empatados > 1 ? ` (empatas con ${(r.empatados - 1).toLocaleString("es-ES")})` : ""}<br>Tienes más puntos que el <strong>${pct} %</strong> · ${esc(r.listado)}`;
+   el.hidden = false;
+  } catch { el.hidden = true; }
+ }, 400);
+}
+
+actualizarPuesto();
 let t;
 $("mis").addEventListener("input", (e) => {
  const v = e.target.value.replace(/[^\d.,]/g, ""); e.target.value = v;
  if (v) S.pts[S.cat] = v; else delete S.pts[S.cat];
- guardarPuntos(S.cat); clearTimeout(t); t = setTimeout(pintar, 150);
+ guardarPuntos(S.cat); clearTimeout(t); t = setTimeout(pintar, 150); actualizarPuesto();
 });
-$("cat").addEventListener("change", (e) => { S.cat = e.target.value; store.set("cat", S.cat); $("mis").value = S.mis; pintarSync(); S.areas = []; S.ambs = []; store.set("areas", []); store.set("ambs", []); cargar(); });
+$("cat").addEventListener("change", (e) => { S.cat = e.target.value; store.set("cat", S.cat); $("mis").value = S.mis; pintarSync(); actualizarPuesto(); S.areas = []; S.ambs = []; store.set("areas", []); store.set("ambs", []); cargar(); });
 $("orden").addEventListener("change", (e) => { S.orden = e.target.value; store.set("orden", S.orden); pintar(); });
 
 let aviso;
