@@ -994,21 +994,26 @@ async function traerMeritos() {
  if (S.vista === "meritos") pintarMeritos();
 }
 
-// --- Puesto en la lista oficial (solo puntos, sin nombres) ---
+// --- Puesto en la lista oficial: ficheros con SOLO las puntuaciones (en milésimas, de mayor a menor), sin nombres ---
+const LISTAS = { "Enfermería": "enfermeria", "Enfermeros especialistas en enfermería familiar y comunitaria": "enfermeros-especialistas-en-enfermeria-familiar-y-comunitaria",
+ "Enfermeros especialistas en pediatría": "enfermeros-especialistas-en-pediatria", "Enfermeros especialistas en salud mental": "enfermeros-especialistas-en-salud-mental",
+ "Enfermería del trabajo": "enfermeria-del-trabajo", "Matronas": "matronas" };
+const cacheListas = {};
 let tPuesto;
 function actualizarPuesto() {
  clearTimeout(tPuesto);
  tPuesto = setTimeout(async () => {
-  const mis = misPuntos(), el = $("puesto");
-  if (mis == null) { el.hidden = true; return; }
+  const mis = misPuntos(), el = $("puesto"), slug = LISTAS[S.cat];
+  if (mis == null || !slug) { el.hidden = true; return; }
   try {
-   const [r] = await rpc("bolsa_sms_mi_puesto", { p_categoria: S.cat, p_puntos: mis });
-   if (!r || !r.total) { el.hidden = true; return; }
-   const puesto = r.por_encima + 1, pct = Math.max(0, Math.min(100, Math.round(100 * (r.total - puesto) / r.total)));
-   el.innerHTML = `Tu puesto en la lista: <strong>nº ${puesto.toLocaleString("es-ES")}</strong> de ${r.total.toLocaleString("es-ES")}${r.empatados > 1 ? ` (empatas con ${(r.empatados - 1).toLocaleString("es-ES")})` : ""}<br>Tienes más puntos que el <strong>${pct} %</strong> · ${esc(r.listado)}`;
+   const L = cacheListas[slug] ||= await fetch(`listas/${slug}.json`).then((r) => { if (!r.ok) throw 0; return r.json(); });
+   const a = L.milesimas, x = Math.round(mis * 1000), mayor = (v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] > v) lo = m + 1; else hi = m; } return lo; };
+   const encima = mayor(x), empat = mayor(x - 1) - encima, total = a.length, puesto = encima + 1;
+   const pct = Math.max(0, Math.min(100, Math.round(100 * (total - encima - Math.max(empat, 1)) / total)));
+   el.innerHTML = `Tu puesto en la lista: <strong>nº ${puesto.toLocaleString("es-ES")}</strong> de ${total.toLocaleString("es-ES")}${empat > 0 ? ` (empatas con ${empat.toLocaleString("es-ES")})` : ""}<br>Tienes más puntos que el <strong>${pct} %</strong> · ${esc(L.listado)}`;
    el.hidden = false;
-  } catch { el.hidden = true; }
- }, 400);
+  } catch { el.hidden = true; delete cacheListas[slug]; }
+ }, 300);
 }
 
 actualizarPuesto();
