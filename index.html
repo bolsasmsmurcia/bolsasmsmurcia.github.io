@@ -86,6 +86,7 @@ ul.lista{list-style:none;margin:0;padding:0 0 24px;display:grid;gap:10px}
 .pasos-inst li::before{content:counter(p);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--crim2);color:light-dark(#fff,#141011);font-weight:800;font-size:19px}
 .ico{display:inline-grid;place-items:center;vertical-align:middle;min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:var(--bg);border:1.5px solid var(--line);font-weight:800;margin:0 2px}
 .ico svg{width:20px;height:20px}
+.pasos-inst small{display:block;font-size:14px;color:var(--muted);margin-top:4px}
 .inst-otro summary{cursor:pointer;font-weight:700;color:var(--crim2);font-size:15px}
 .inst-otro{margin-top:4px}
 .aviso{font-size:13px}
@@ -343,7 +344,7 @@ dialog h2{margin:0;font-size:22px}
   <p>Los <strong>contratos del día</strong> salen de los PDF «Nombramientos SMS» que <a href="https://murcia.satse.es/">publica a diario SATSE Región de Murcia</a>: para cada área, ámbito y tipo de contrato, la puntuación más baja con la que se asignó ese día.</p>
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 31 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 32 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
@@ -1232,14 +1233,15 @@ if (new URL(location.href).searchParams.has("v")) history.replaceState(null, "",
 let aviso;
 // Botón de instalar: si el navegador lo permite, instala con un toque; si no, explica los pasos con dibujos
 const ICO_COMPARTIR = `<span class="ico" aria-label="botón Compartir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>`;
+const ICO_PUNTOS = `<span class="ico" aria-label="botón de tres puntos">···</span>`;
 const ICO_MAS = `<span class="ico" aria-label="botón Añadir">＋</span>`, ICO_MENU = `<span class="ico" aria-label="menú de tres puntos">⋮</span>`, ICO_SAMSUNG = `<span class="ico" aria-label="menú">☰</span>`;
 const ua = navigator.userAgent, enIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const enSafari = enIOS && !/crios|fxios|edgios|gsa\//i.test(ua), enSamsung = /samsungbrowser/i.test(ua), enAndroid = /android/i.test(ua);
 const yaInstalada = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const PASOS = {
- iphone: ["Pulsa el botón " + ICO_COMPARTIR + " <strong>Compartir</strong>. Está abajo, en el centro de la pantalla (en el iPad, arriba a la derecha).",
+ iphone: ["Pulsa el botón " + ICO_COMPARTIR + " <strong>Compartir</strong>, abajo en el centro de la pantalla. <br><small>¿No lo ves? En los iPhone actualizados pulsa primero los tres puntos " + ICO_PUNTOS + " (abajo a la derecha, junto a la dirección) y después " + ICO_COMPARTIR + " <strong>Compartir</strong>. En el iPad está arriba a la derecha.</small>",
   "Baja un poco y pulsa " + ICO_MAS + " <strong>«Añadir a pantalla de inicio»</strong>.", "Pulsa <strong>«Añadir»</strong>, arriba a la derecha.", "¡Listo! Busca el icono rojo <strong>SMS</strong> en tu pantalla de inicio y ábrela desde ahí."],
- iphoneOtro: ["Esta forma de instalar solo funciona en <strong>Safari</strong> (el navegador de la brújula azul).", "Copia esta dirección: <strong>bolsasmsmurcia.github.io</strong>", "Abre <strong>Safari</strong>, pega la dirección y entra.", "Pulsa " + ICO_COMPARTIR + " <strong>Compartir</strong> y luego <strong>«Añadir a pantalla de inicio»</strong>."],
+ iphoneOtro: ["Esta forma de instalar solo funciona en <strong>Safari</strong> (el navegador de la brújula azul).", "Copia esta dirección: <strong>bolsasmsmurcia.github.io</strong>", "Abre <strong>Safari</strong>, pega la dirección y entra.", "Pulsa " + ICO_COMPARTIR + " <strong>Compartir</strong> (si no lo ves, primero los tres puntos " + ICO_PUNTOS + ") y luego <strong>«Añadir a pantalla de inicio»</strong>."],
  android: ["Pulsa el menú " + ICO_MENU + " (los tres puntos), arriba a la derecha.", "Pulsa <strong>«Instalar aplicación»</strong> o <strong>«Añadir a pantalla de inicio»</strong>.", "Pulsa <strong>«Instalar»</strong> para confirmar.", "¡Listo! Ya tienes el icono rojo <strong>SMS</strong> con tus otras apps."],
  samsung: ["Pulsa el menú " + ICO_SAMSUNG + " (las tres rayas), abajo a la derecha.", "Pulsa <strong>«Añadir página a»</strong> y luego <strong>«Pantalla de inicio»</strong>.", "Pulsa <strong>«Añadir»</strong>.", "¡Listo! Ya tienes el icono rojo <strong>SMS</strong> en tu pantalla de inicio."],
  pc: ["En Chrome o Edge, mira a la derecha de la barra de direcciones: pulsa el icono de <strong>instalar</strong> (una pantalla con una flecha).", "Pulsa <strong>«Instalar»</strong>.", "Si no lo ves: menú " + ICO_MENU + " → <strong>«Guardar y compartir»</strong> → <strong>«Instalar página como aplicación»</strong>."],
