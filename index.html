@@ -360,14 +360,14 @@ dialog h2{margin:0;font-size:22px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 46 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 47 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 46; // súbelo también en version.json en cada actualización
+const VERSION_APP = 47; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -595,6 +595,8 @@ const horaLlamada = (a) => {
  return dia + " " + h;
 };
 function bloquesArea(items, clave, tarjeta, ok, palabras) {
+ // Con «Llamamiento más reciente» manda el orden de llamada: lista seguida, sin agrupar por área
+ if (S.orden === "fecha") return items.map((x) => tarjeta(x, false)).join("");
  const g = {};
  for (const x of items) (g[clave(x)] ||= []).push(x);
  const orden = Object.keys(g).sort((a, b) => (isNaN(a) ? 99 : +a) - (isNaN(b) ? 99 : +b));
