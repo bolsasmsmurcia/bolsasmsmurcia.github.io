@@ -165,6 +165,12 @@ dialog h2{margin:0;font-size:22px}
 .margen{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;margin-bottom:6px}.margen select{font:inherit;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .cuando{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .info-av{margin:6px 0}.info-av summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--muted);padding:6px 0}.info-av .nota-av{margin-top:4px}
+.g-area{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 12px}
+.g-area>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 2px;min-height:44px}
+.g-area>summary::-webkit-details-marker{display:none}
+.g-area>summary::after{content:"▾";font-size:18px;color:var(--muted);transition:transform .2s}.g-area[open]>summary::after{transform:rotate(180deg)}
+.g-area>summary b{display:block;font-size:17px}.g-area>summary small{display:block;font-size:13px;color:var(--muted);margin-top:2px}.g-area .ok{color:#1d6b4f;font-weight:700}
+.g-area .lista{list-style:none;padding:0 0 12px;margin:0;display:grid;gap:10px}
 .rech{margin-top:6px}.rech ul{list-style:none;padding:0;display:grid;gap:10px}.rech summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}.rech li{opacity:.75}
 .avisos h2{margin:0;font-size:17px}.avisos h2 span{white-space:nowrap;font-size:12px;font-weight:700;background:var(--gold);color:#1d1416;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .nota-av{margin:4px 0 8px;font-size:13px;color:var(--muted)}
@@ -345,7 +351,7 @@ dialog h2{margin:0;font-size:22px}
   <p>Los <strong>contratos del día</strong> salen de los PDF «Nombramientos SMS» que <a href="https://murcia.satse.es/">publica a diario SATSE Región de Murcia</a>: para cada área, ámbito y tipo de contrato, la puntuación más baja con la que se asignó ese día.</p>
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 34 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 35 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
@@ -643,7 +649,16 @@ function pintarDia() {
    $("cuenta").textContent = `${acept.length} ${acept.length === 1 ? "llamada" : "llamadas"}`;
    const ocultas = avsDia.filter((a) => a.aceptado !== false).length - acept.length;
    $("avisos").innerHTML = `<button type="button" class="b-anadir" id="b-anadir">＋ Añadir mi llamada</button><details class="info-av"><summary>ℹ️ Sin confirmar · ¿qué es esto?</summary><p class="nota-av">Llamadas que la gente cuenta en el grupo de Telegram o añade aquí y que todavía no salen en el PDF oficial; cuando salen, pasan solas a «Oficiales». «≈» indica puntos aproximados («y pico»).</p></details>${ocultas ? `<p class="nota-av">Hay ${ocultas} ${ocultas === 1 ? "llamada más que no cumple" : "llamadas más que no cumplen"} tus filtros de área o ámbito.</p>` : ""}`;
-   $("lista").innerHTML = (acept.length ? acept.map(tarjetaAv).join("") : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada" : "Nadie contó llamadas ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
+   // Agrupadas por área en desplegables: al pulsar un área salen sus llamadas
+   const grupos = {};
+   for (const a of acept) (grupos[a.areas?.length === 1 ? a.areas[0] : a.areas?.length ? "varias" : "sin"] ||= []).push(a);
+   const ordenG = Object.keys(grupos).sort((x, y) => (isNaN(x) ? 99 : +x) - (isNaN(y) ? 99 : +y));
+   const tituloG = (k) => k === "sin" ? "Área sin indicar" : k === "varias" ? "Varias áreas" : `Área ${ROM[k]} · ${AREAS[k] || ""}`;
+   const bloques = ordenG.map((k) => {
+    const g = grupos[k], toc = mis == null ? null : g.filter((a) => a.dif >= 0).length;
+    return `<li><details class="g-area"${ordenG.length === 1 ? " open" : ""}><summary><span><b>${esc(tituloG(k))}</b><small>${g.length} ${g.length === 1 ? "llamada" : "llamadas"}${toc != null ? ` · ${toc ? `<span class="ok">${toc} te ${toc === 1 ? "habría" : "habrían"} tocado</span>` : "ninguna te habría tocado"}` : ""}</small></span></summary><ul class="lista">${g.map(tarjetaAv).join("")}</ul></details></li>`;
+   }).join("");
+   $("lista").innerHTML = (acept.length ? bloques : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada" : "Nadie contó llamadas ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
      + (rech.length ? `<li><details class="rech"><summary>Rechazados (${rech.length})</summary><p class="nota-av">Llamadas que la persona rechazó: el contrato pasó a la siguiente de la lista.</p><ul class="lista">${rech.map(tarjetaAv).join("")}</ul></details></li>` : "");
  } else
  $("lista").innerHTML = filas.length ? filas.map(tarjetaOf).join("") : `<li class="vacio">${S.dia === hoy && !conDatos.includes(hoy) ? "El PDF oficial de hoy todavía no está publicado; suele salir a mediodía." : S.contratos.length ? "No hay contratos ese día con estos filtros." : "No hay contratos de esta bolsa en los últimos 2 meses."}</li>`;
