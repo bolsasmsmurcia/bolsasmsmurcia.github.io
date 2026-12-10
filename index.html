@@ -1221,6 +1221,10 @@ function mostrarPasos() {
  try { $("dlg-inst").showModal(); } catch { $("dlg-inst").setAttribute("open", ""); }
 }
 if (yaInstalada()) $("instalar").style.display = "none";
+// En Android (Chrome) se puede saber si ya está instalada aunque la abran desde el navegador
+if (!yaInstalada() && navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((apps) => {
+ if (apps.length) { $("instalar").innerHTML = `<span aria-hidden="true" style="font-size:26px">✅</span><span>Ya tienes la app instalada<small>Ábrela desde el icono rojo SMS de tu pantalla de inicio</small></span>`; $("instalar").disabled = true; $("instalar").style.opacity = ".85"; }
+}).catch(() => {});
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); aviso = e; });
 window.addEventListener("appinstalled", () => { $("instalar").style.display = "none"; });
 $("instalar").addEventListener("click", async () => {
