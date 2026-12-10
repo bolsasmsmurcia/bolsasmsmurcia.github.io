@@ -171,6 +171,7 @@ dialog h2{margin:0;font-size:22px}
 .g-area>summary::after{content:"▾";font-size:18px;color:var(--muted);transition:transform .2s}.g-area[open]>summary::after{transform:rotate(180deg)}
 .g-area>summary b{display:block;font-size:17px}.g-area>summary small{display:block;font-size:13px;color:var(--muted);margin-top:2px}.g-area .ok{color:#1d6b4f;font-weight:700}
 .g-area .lista{list-style:none;padding:0 0 12px;margin:0;display:grid;gap:10px}
+.como>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}.como>summary::-webkit-details-marker{display:none}.como>summary h2{display:inline;margin:0}.como>summary::after{content:"▾";font-size:20px;opacity:.7;transition:transform .2s}.como[open]>summary::after{transform:rotate(180deg)}.como>summary{padding:6px 0 10px}
 .rech{margin-top:6px}.rech ul{list-style:none;padding:0;display:grid;gap:10px}.rech summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}.rech li{opacity:.75}
 .avisos h2{margin:0;font-size:17px}.avisos h2 span{white-space:nowrap;font-size:12px;font-weight:700;background:var(--gold);color:#1d1416;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .nota-av{margin:4px 0 8px;font-size:13px;color:var(--muted)}
@@ -340,8 +341,9 @@ dialog h2{margin:0;font-size:22px}
 </main>
 
 <section class="info"><div class="wrap">
- <h2>Cómo leerlo</h2>
+ <details class="como"><summary><h2>Cómo leerlo</h2></summary>
  <p id="ayuda-puntos">El SMS llama por orden de puntuación. La <strong>puntuación del último llamamiento</strong> es la nota de la última persona a la que han llamado en ese área y ámbito. Si tu nota es igual o mayor, la lista ya ha pasado por tu altura: o te han llamado, o estás no disponible, o te tocará en cuanto salga el siguiente contrato. Si es menor, la diferencia es lo que le falta a la lista para llegar a ti.</p>
+ <details><summary>«Mis mejores opciones»</summary><p>Es una forma de ordenar: primero salen los sitios donde la lista ya ha pasado tu nota (empezando por donde más margen te sobra) y después los que aún no han llegado, empezando por los que menos te falta.</p></details>
  <details><summary>Áreas de salud</summary><dl id="areas"></dl></details>
  <details><summary>Tipos de contrato</summary>
   <dl><dt>Temporales</dt><dd>Sustituciones y contratos cortos.</dd><dt>Vacantes</dt><dd>Interinidades en plaza vacante.</dd><dt>Larga duración</dt><dd>Nombramientos largos.</dd><dt>Discapacidad</dt><dd>Turno reservado a personas con discapacidad.</dd></dl>
@@ -350,8 +352,9 @@ dialog h2{margin:0;font-size:22px}
   <p>De la página pública de <a href="https://sms.carm.es/sms/bolsa/view/info/elegirBolsaUltimosLlamamientos.xhtml">Últimos llamamientos de la Bolsa de Trabajo del SMS</a>. Se consultan tres veces al día y se guarda un histórico para ver cómo avanza cada lista. Solo se muestra la convocatoria ordinaria.</p>
   <p>Los <strong>contratos del día</strong> salen de los PDF «Nombramientos SMS» que <a href="https://murcia.satse.es/">publica a diario SATSE Región de Murcia</a>: para cada área, ámbito y tipo de contrato, la puntuación más baja con la que se asignó ese día.</p>
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
+ </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 35 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 36 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
