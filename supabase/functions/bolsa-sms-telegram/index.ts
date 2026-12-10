@@ -6,7 +6,7 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SELF = `${Deno.env.get("SUPABASE_URL")}/functions/v1/bolsa-sms-telegram`;
 
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 const ROM: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9 };
 // Pueblos y hospitales que identifican un área de salud
@@ -47,7 +47,68 @@ function categoriaDe(t: string) {
   if (/enfermer/.test(t)) return "Enfermería";
   return null;
 }
-function parsePlantilla(t: string) {
+// Saca el centro o lugar del contrato de los campos Área, Duración o Ámbito del mensaje.
+// Normaliza letra a letra (misma longitud) para poder recortar el texto original con sus mayúsculas y tildes.
+const n1 = (s: string) => [...s].map((c) => { const d = c.normalize("NFD"); return d.length > 1 && /^[\u0300-\u036f]+$/.test(d.slice(1)) ? d[0].toLowerCase() : c.length === 1 && c.toLowerCase().length === 1 ? c.toLowerCase() : c; }).join("");
+const NOMBRES = /^(murcia oeste|cartagena|lorca|noroeste|altiplano|vega media( del segura)?|murcia este|mar menor|vega alta( del segura)?|murcia)$/;
+// Centros con nombre propio (se aceptan solos) y palabras genéricas (necesitan algo detrás)
+const PROPIOS = /\b(virgen de la arrixaca|arrixaca|reina sofia|el reina|morales meseguer|el morales|santa lucia|santa maria del rosell|rosell|rafael mendez|los arcos|virgen del castillo|hospital de la vega|lorenzo guirao|comarcal del noroeste|huva|hcn|hgu\w*|(?:uci|rea|reanimacion|quirofanos?|qx|urgencias|urg|evo|planta|trauma\w*|oncologia|farmacia|radiologia\w*( \w+)?|maternoinfantil|materno infantil|neonatos|uci neo|paritorio|hemodialisis|dialisis)\b)\b/;
+const GENERICOS = /(?:^|[\s(,;-])((?:centro de salud mental|centro de salud|c\.\s?s\.?|cs|csm|consultorio local|consultorio|hospital|h\.|pac|suap|sue|uci|residencia|punto de atencion continuada|centro|planta)\b)/;
+const CORTE = /\s*(?:\b(?:desde|hasta|a partir|del?\s+\d|al?\s+\d|dia\s+\d|los dias|de \d|el \d|turno|horario|manana|tarde|noche|guardia|baja|sustituc\w*|refuerzo|media jornada|jornada|\d+\s*h\b|(?:para |a |que )?empez\w*|empieza\w*|sin fecha|fecha fin|este\s|esta\s|solo\s|ma[ñn]ana|(?:de|por|hasta)\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre))|\d|[()\/|:]).*$/;
+const SIGLAS = new Set(["hcn", "evo", "qx", "uci", "cs", "csm", "pac", "suap", "sue", "uci", "huva", "hgu", "ap", "ae", "sm", "ra", "c.s.", "c.s", "h."]);
+const TILDES: Record<string, string> = { pediatria: "pediatría", mendez: "Méndez", jesus: "Jesús", marin: "Marín", quirofano: "quirófano", quirofanos: "quirófanos", oncologia: "oncología", radiologia: "radiología", sofia: "Sofía", lucia: "Lucía", anton: "Antón", alcazares: "Alcázares", union: "Unión", mazarron: "Mazarrón", aguilas: "Águilas", cehegin: "Cehegín", abaran: "Abarán", rincon: "Rincón", reanimacion: "reanimación", traumatologia: "traumatología", hemodialisis: "hemodiálisis", dialisis: "diálisis", jose: "José", maria: "María", garcia: "García", martinez: "Martínez", fernandez: "Fernández", sanchez: "Sánchez", lopez: "López", perez: "Pérez", gonzalez: "González", angel: "Ángel", alcayna: "Alcayna", vicente: "Vicente", ramon: "Ramón", nuñez: "Núñez", garre: "Garre" };
+const MENORES = new Set(["de", "del", "la", "las", "el", "los", "y", "en", "a"]);
+
+function bonito(s: string) {
+  s = s.replace(/\s+/g, " ").replace(/^[\s,.;:\-–—]+|[\s,.;:\-–—]+$/g, "");
+  let prev: string; do { prev = s; s = s.replace(/\s+(?:de|del|la|las|el|los|en|o|y|a|e)$/i, "").replace(/[\s,.;:\-–—]+$/, ""); } while (s !== prev);
+  if (s !== s.toLowerCase()) return s.split(" ").map((w) => SIGLAS.has(w) ? w.toUpperCase() : w).join(" "); // ya viene con mayúsculas: se respeta
+  return s.split(" ").map((w, i) => { if (SIGLAS.has(w)) return w.toUpperCase(); if (i && MENORES.has(w)) return w; const t = TILDES[w] || w; return t.charAt(0).toUpperCase() + t.slice(1); }).join(" ");
+}
+function recorta(orig: string, desde: number) {
+  const resto = orig.slice(desde), rn = n1(resto);
+  const m = rn.match(CORTE); const fin = m ? m.index! : resto.length;
+  return resto.slice(0, fin);
+}
+function deValor(orig: string | null, esArea: boolean): string | null {
+  if (!orig) return null;
+  const t = n1(orig);
+  const mp = t.match(PROPIOS), mg = t.match(GENERICOS);
+  const ig = mg ? mg.index! + mg[0].indexOf(mg[1]) : Infinity;
+  if (mp && mp.index! <= ig) { const s = bonito(recorta(orig, mp.index!)); if (s.length >= 2) return s; }
+  if (mg) {
+    const s = recorta(orig, ig), base = n1(s).replace(/\s+/g, " ").trim();
+    // "hospital" o "centro de salud" a secas no dicen dónde: hace falta un nombre detrás
+    if (base.replace(mg[1], "").replace(/^[\s.]*(de|del|la|el)?\s*/, "").length >= 3) return bonito(s);
+  }
+  if (esArea) {
+    // "Área 7 - Puente Tocinos": lo que queda tras quitar el número del área
+    const s = orig.replace(/^\s*(?:[áa]rea|a\.)?\s*(?:\d{1,2}|ix|viii|vii|vi|iv|v|iii|ii|i)\b/i, "");
+    const r = bonito(recorta(s, 0));
+    if (r.length >= 3 && /[a-z]{3}/i.test(r) && !NOMBRES.test(n1(r).replace(/^(de |del )/, ""))) return r;
+  } else {
+    // "10 y 11 en puente tocinos"
+    const e = t.match(/\ben\s+(?:el\s+|la\s+)?(?!(?:turno|horario|principio|cuanto|espera|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b)[a-z]/);
+    if (e) { const r = bonito(recorta(orig, e.index! + e[0].length - 1)); if (r.length >= 4 || SIGLAS.has(n1(r))) return r; }
+  }
+  return null;
+}
+// valores: textos originales de Área, Duración y Ámbito
+function lugarDe(area: string | null, duracion: string | null, ambito: string | null) {
+  for (const [v, a] of [[duracion, false], [area, true], [ambito, false]] as [string | null, boolean][]) {
+    const r = deValor(v, a); if (r) return r.slice(0, 60);
+  }
+  return null;
+}
+
+// Igual que campo(), pero devuelve el texto original (con mayúsculas y tildes)
+function campoOrig(orig: string, etiqueta: string) {
+  const t = n1(orig);
+  const m = new RegExp(`(?:^|\\n)\\s*[-•*]?\\s*${etiqueta}[a-z]*\\.?\\s*(?:\\([^)\\n]*\\))?(?:[^:\\n\\d]{0,25}:|\\s)\\s*([^\\n]*)`, "d").exec(t);
+  return m && (m as any).indices?.[1] ? orig.slice((m as any).indices[1][0], (m as any).indices[1][1]).trim() : null;
+}
+
+function parsePlantilla(t: string, orig = "") {
   const vP = campo(t, "puntos?"), vA = campo(t, "area"), vAm = campo(t, "ambito");
   if (vP == null || (vA == null && vAm == null)) return null;
   const mP = vP.match(/(\d{1,3}(?:\s*[.,'’´`]\s*\d{1,3})?)/);
@@ -73,12 +134,13 @@ function parsePlantilla(t: string) {
     duracion: vD || null, hora_llamada: vH?.match(/\d{1,2}[:.h]\d{2}/)?.[0]?.replace(/[.h]/, ":") ?? null,
     aceptado: vR ? (/rechaz|no acept|renunc|\bno\b/.test(vR) ? false : /acept|\bsi\b/.test(vR) ? true : null) : null,
     discapacidad: /discapacid|minusval|turno (de )?disc/.test(t) ? true : null,
+    lugar: orig ? lugarDe(campoOrig(orig, "area"), campoOrig(orig, "duracion"), campoOrig(orig, "ambito")) : null,
   };
 }
 
 function parse(texto: string) {
   const t = norm(texto);
-  if (/(?:^|\n)\s*puntos?\b/.test(t)) { const pl = parsePlantilla(t); if (pl) return pl; }
+  if (/(?:^|\n)\s*puntos?\b/.test(t)) { const pl = parsePlantilla(t, texto); if (pl) return pl; }
   // Puntos: número con decimales (98,512 / 98.5) o seguido de "puntos/pts"
   const mP = t.match(/(\d{1,3}[.,]\d{1,3})\s*(?:puntos|pts|ptos|p\b)?/) ?? t.match(/(\d{1,3})\s*(?:puntos|pts|ptos)\b/);
   const puntos = mP ? parseFloat(mP[1].replace(",", ".")) : null;

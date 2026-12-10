@@ -73,6 +73,7 @@ ul.lista{list-style:none;margin:0;padding:0 0 24px;display:grid;gap:10px}
 .escala u{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:2px;text-decoration:none}
 .datos{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--muted)}
 .datos strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.datos .lugar{flex-basis:100%;color:var(--ink)}
 .vacio{padding:28px;text-align:center;color:var(--muted);background:var(--card);border-radius:14px;border:1px dashed var(--line)}
 .info{border-top:1px solid var(--line);padding-block:28px 40px;color:var(--muted);font-size:15px}
 .info h2{color:var(--ink);font-size:20px;margin:0 0 8px}
@@ -296,6 +297,7 @@ dialog h2{margin:0;font-size:22px}
    <div class="dos"><label class="campo">Área<select id="ll-area"><option value="">Elige…</option></select></label>
     <label class="campo">Ámbito<select id="ll-amb"><option value="">Elige…</option><option value="AP">AP · Primaria</option><option value="AE">AE · Hospital</option><option value="SUAP">SUAP</option><option value="RA">RA · Resto Adm.</option><option value="SM">Salud Mental</option></select></label></div>
    <label class="campo">Duración del contrato<input id="ll-dur" autocomplete="off" placeholder="9 al 10, baja, 1/12 al 31/12…"></label>
+   <label class="campo">Centro o lugar <small>(si lo sabes)</small><input id="ll-lugar" autocomplete="off" maxlength="60" placeholder="CS Beniel, UCI Arrixaca, PAC de Blanca…"></label>
    <div class="dos"><label class="campo">Hora de la llamada<input id="ll-hora" type="time"></label>
     <label class="campo">Resultado<select id="ll-res"><option value="1">Aceptado</option><option value="0">Rechazado</option></select></label></div>
    <p class="msg" id="ll-msg" role="alert"></p>
@@ -358,14 +360,14 @@ dialog h2{margin:0;font-size:22px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 44 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 45 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 44; // súbelo también en version.json en cada actualización
+const VERSION_APP = 45; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -667,7 +669,7 @@ function pintarDia() {
     : `<h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${etiq}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}${a.discapacidad ? " · turno discapacidad" : ""}</div>`;
    return `<li class="item"><div>${cab}</div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
-    <div class="datos"><span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span></div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
+    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span></div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
  };
  document.querySelector(".barra").hidden = false; $("lista").hidden = false;
  $("avisos").hidden = !grupo && !cerca;
@@ -824,6 +826,60 @@ function categoriaDe(t) {
   if (/enfermer/.test(t)) return "Enfermería";
   return null;
 }
+// Saca el centro o lugar del contrato de los campos Área, Duración o Ámbito del mensaje.
+// Normaliza letra a letra (misma longitud) para poder recortar el texto original con sus mayúsculas y tildes.
+const n1L = (s) => [...s].map((c) => { const d = c.normalize("NFD"); return d.length > 1 && /^[̀-ͯ]+$/.test(d.slice(1)) ? d[0].toLowerCase() : c.length === 1 && c.toLowerCase().length === 1 ? c.toLowerCase() : c; }).join("");
+const NOMBRES = /^(murcia oeste|cartagena|lorca|noroeste|altiplano|vega media( del segura)?|murcia este|mar menor|vega alta( del segura)?|murcia)$/;
+// Centros con nombre propio (se aceptan solos) y palabras genéricas (necesitan algo detrás)
+const PROPIOS = /\b(virgen de la arrixaca|arrixaca|reina sofia|el reina|morales meseguer|el morales|santa lucia|santa maria del rosell|rosell|rafael mendez|los arcos|virgen del castillo|hospital de la vega|lorenzo guirao|comarcal del noroeste|huva|hcn|hgu\w*|(?:uci|rea|reanimacion|quirofanos?|qx|urgencias|urg|evo|planta|trauma\w*|oncologia|farmacia|radiologia\w*( \w+)?|maternoinfantil|materno infantil|neonatos|uci neo|paritorio|hemodialisis|dialisis)\b)\b/;
+const GENERICOS = /(?:^|[\s(,;-])((?:centro de salud mental|centro de salud|c\.\s?s\.?|cs|csm|consultorio local|consultorio|hospital|h\.|pac|suap|sue|uci|residencia|punto de atencion continuada|centro|planta)\b)/;
+const CORTE = /\s*(?:\b(?:desde|hasta|a partir|del?\s+\d|al?\s+\d|dia\s+\d|los dias|de \d|el \d|turno|horario|manana|tarde|noche|guardia|baja|sustituc\w*|refuerzo|media jornada|jornada|\d+\s*h\b|(?:para |a |que )?empez\w*|empieza\w*|sin fecha|fecha fin|este\s|esta\s|solo\s|ma[ñn]ana|(?:de|por|hasta)\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre))|\d|[()\/|:]).*$/;
+const SIGLAS = new Set(["hcn", "evo", "qx", "uci", "cs", "csm", "pac", "suap", "sue", "uci", "huva", "hgu", "ap", "ae", "sm", "ra", "c.s.", "c.s", "h."]);
+const TILDES = { pediatria: "pediatría", mendez: "Méndez", jesus: "Jesús", marin: "Marín", quirofano: "quirófano", quirofanos: "quirófanos", oncologia: "oncología", radiologia: "radiología", sofia: "Sofía", lucia: "Lucía", anton: "Antón", alcazares: "Alcázares", union: "Unión", mazarron: "Mazarrón", aguilas: "Águilas", cehegin: "Cehegín", abaran: "Abarán", rincon: "Rincón", reanimacion: "reanimación", traumatologia: "traumatología", hemodialisis: "hemodiálisis", dialisis: "diálisis", jose: "José", maria: "María", garcia: "García", martinez: "Martínez", fernandez: "Fernández", sanchez: "Sánchez", lopez: "López", perez: "Pérez", gonzalez: "González", angel: "Ángel", alcayna: "Alcayna", vicente: "Vicente", ramon: "Ramón", nuñez: "Núñez", garre: "Garre" };
+const MENORES = new Set(["de", "del", "la", "las", "el", "los", "y", "en", "a"]);
+
+function bonito(s) {
+  s = s.replace(/\s+/g, " ").replace(/^[\s,.;:\-–—]+|[\s,.;:\-–—]+$/g, "");
+  let prev; do { prev = s; s = s.replace(/\s+(?:de|del|la|las|el|los|en|o|y|a|e)$/i, "").replace(/[\s,.;:\-–—]+$/, ""); } while (s !== prev);
+  if (s !== s.toLowerCase()) return s.split(" ").map((w) => SIGLAS.has(w) ? w.toUpperCase() : w).join(" "); // ya viene con mayúsculas: se respeta
+  return s.split(" ").map((w, i) => { if (SIGLAS.has(w)) return w.toUpperCase(); if (i && MENORES.has(w)) return w; const t = TILDES[w] || w; return t.charAt(0).toUpperCase() + t.slice(1); }).join(" ");
+}
+function recorta(orig, desde) {
+  const resto = orig.slice(desde), rn = n1L(resto);
+  const m = rn.match(CORTE); const fin = m ? m.index : resto.length;
+  return resto.slice(0, fin);
+}
+function deValor(orig, esArea) {
+  if (!orig) return null;
+  const t = n1L(orig);
+  const mp = t.match(PROPIOS), mg = t.match(GENERICOS);
+  const ig = mg ? mg.index + mg[0].indexOf(mg[1]) : Infinity;
+  if (mp && mp.index <= ig) { const s = bonito(recorta(orig, mp.index)); if (s.length >= 2) return s; }
+  if (mg) {
+    const s = recorta(orig, ig), base = n1L(s).replace(/\s+/g, " ").trim();
+    // "hospital" o "centro de salud" a secas no dicen dónde: hace falta un nombre detrás
+    if (base.replace(mg[1], "").replace(/^[\s.]*(de|del|la|el)?\s*/, "").length >= 3) return bonito(s);
+  }
+  if (esArea) {
+    // "Área 7 - Puente Tocinos": lo que queda tras quitar el número del área
+    const s = orig.replace(/^\s*(?:[áa]rea|a\.)?\s*(?:\d{1,2}|ix|viii|vii|vi|iv|v|iii|ii|i)\b/i, "");
+    const r = bonito(recorta(s, 0));
+    if (r.length >= 3 && /[a-z]{3}/i.test(r) && !NOMBRES.test(n1L(r).replace(/^(de |del )/, ""))) return r;
+  } else {
+    // "10 y 11 en puente tocinos"
+    const e = t.match(/\ben\s+(?:el\s+|la\s+)?(?!(?:turno|horario|principio|cuanto|espera|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b)[a-z]/);
+    if (e) { const r = bonito(recorta(orig, e.index + e[0].length - 1)); if (r.length >= 4 || SIGLAS.has(n1L(r))) return r; }
+  }
+  return null;
+}
+// valores: textos originales de Área, Duración y Ámbito
+function lugarDe(area, duracion, ambito) {
+  for (const [v, a] of [[duracion, false], [area, true], [ambito, false]]) {
+    const r = deValor(v, a); if (r) return r.slice(0, 60);
+  }
+  return null;
+}
+
 function parsePlantilla(t) {
   const vP = campo(t, "puntos?"), vA = campo(t, "area"), vAm = campo(t, "ambito");
   if (vP == null || (vA == null && vAm == null)) return null;
@@ -988,7 +1044,7 @@ function abrirLlamada() {
   const ahora = new Date(); $("ll-dia").value = ahora.toLocaleDateString("sv-SE");
   const d7 = new Date(); d7.setDate(d7.getDate() - 7); $("ll-dia").min = d7.toLocaleDateString("sv-SE"); $("ll-dia").max = $("ll-dia").value;
   $("ll-hora").value = ahora.toTimeString().slice(0, 5);
-  for (const id of ["ll-pts", "ll-dur", "ll-texto", "ll-area", "ll-amb"]) $(id).value = "";
+  for (const id of ["ll-pts", "ll-dur", "ll-lugar", "ll-texto", "ll-area", "ll-amb"]) $(id).value = "";
   $("ll-aprox").checked = false; $("ll-disc").checked = false; $("ll-res").value = "1"; msg("ll-msg", ""); msg("ll-pegado", "");
  }
  try { $("dlg-ll").showModal(); } catch { $("dlg-ll").setAttribute("open", ""); }
@@ -1009,6 +1065,9 @@ $("ll-texto").addEventListener("input", () => {
  if (r.aceptado != null) $("ll-res").value = r.aceptado ? "1" : "0";
  if (r.categoria && r.categoria !== "otra") $("ll-cat").value = r.categoria;
  if (r.discapacidad) $("ll-disc").checked = true;
+ const orig = $("ll-texto").value, linea = (re) => orig.match(re)?.[1]?.trim() || null;
+ const lg = lugarDe(linea(/(?:^|\n)\s*[-•*]?\s*[áa]rea[^:\n]*:\s*([^\n]*)/i), linea(/(?:^|\n)\s*[-•*]?\s*duraci[oó]n[^:\n]*:\s*([^\n]*)/i), linea(/(?:^|\n)\s*[-•*]?\s*[áa]mbito[^:\n]*:\s*([^\n]*)/i));
+ if (lg) $("ll-lugar").value = lg;
  msg("ll-pegado", "✓ Datos copiados abajo. Revísalos antes de añadir.", true);
 });
 $("f-ll").addEventListener("submit", async (e) => {
@@ -1020,7 +1079,8 @@ $("f-ll").addEventListener("submit", async (e) => {
  $("ll-enviar").disabled = true; msg("ll-msg", "");
  const { error } = await sb.rpc("bolsa_sms_anadir_llamada", { p_categoria: $("ll-cat").value, p_puntos: pts, p_aproximado: $("ll-aprox").checked,
   p_area: +$("ll-area").value, p_ambito: $("ll-amb").value, p_duracion: $("ll-dur").value.trim() || null, p_hora: $("ll-hora").value || null,
-  p_aceptado: $("ll-res").value === "1", p_dia: $("ll-dia").value || null, p_discapacidad: $("ll-disc").checked });
+  p_aceptado: $("ll-res").value === "1", p_dia: $("ll-dia").value || null, p_discapacidad: $("ll-disc").checked,
+  p_lugar: $("ll-lugar").value.trim() || lugarDe(null, $("ll-dur").value.trim() || null, null) });
  $("ll-enviar").disabled = false;
  if (error) return msg("ll-msg", /^[A-ZÁÉÍÓÚ]/.test(error.message || "") && !/[a-z]+_[a-z]+/.test(error.message) ? error.message : "No se ha podido añadir. Inténtalo de nuevo.");
  cerrarLlamada();
