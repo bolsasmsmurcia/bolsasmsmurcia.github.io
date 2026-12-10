@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel · Bolsa SMS Murcia</title>
+<link rel="icon" href="../icon.svg">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ee,#141213);--card:light-dark(#fff,#1f1c1d);--ink:light-dark(#1d1a1b,#efeaea);--mut:light-dark(#6b6466,#a59d9f);--line:light-dark(#e3ddd9,#332e30);--ac:#b3123a;--ac2:#d9a520;--ok:#2f7d4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px 16px 48px}
+header{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.hero{background:var(--ac);color:#fff;border:0}
+.hero .big{font-size:clamp(44px,12vw,64px);font-weight:800;line-height:1}
+.hero .mut{color:#ffe3ea}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:28px;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mut)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:8px}
+.bars div{flex:1;background:var(--ac);border-radius:3px 3px 0 0;position:relative;min-height:2px}
+.bars div i{position:absolute;left:0;right:0;bottom:0;background:var(--ac2);border-radius:3px 3px 0 0}
+.ejes{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+.ley{font-size:13px;color:var(--mut);margin-top:6px}.ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;padding-left:12px;font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.bad{color:var(--ac)}.good{color:var(--ok)}
+button,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ac);color:#fff;border:0;font-weight:700}
+input{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin:4px 0 12px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac2);outline-offset:2px}
+[hidden]{display:none!important}
+.err{color:var(--ac);font-size:14px;min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Panel de la app</h1><div><button id="b-act" hidden>🔄 Actualizar</button> <button id="b-salir" hidden>Salir</button></div></header>
+
+<section id="login" class="card" hidden>
+ <h2>Entra con tu cuenta de la app</h2>
+ <p class="mut">Solo tu cuenta puede ver estos datos.</p>
+ <form id="f-login">
+  <label for="em">Correo</label><input id="em" type="email" autocomplete="email" required>
+  <label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" required>
+  <button class="pri" type="submit">Entrar</button>
+  <p class="err" id="err"></p>
+ </form>
+</section>
+
+<div id="panel" hidden>
+ <section class="card hero">
+  <div class="big" id="h-total">–</div>
+  <div><strong>personas con cuenta</strong></div>
+  <div class="mut" id="h-sub"></div>
+ </section>
+
+ <div class="kpis" style="margin-bottom:14px">
+  <div class="kpi"><b id="k-act">–</b><span>Cuentas activas en 24 h</span></div>
+  <div class="kpi"><b id="k-disp">–</b><span>Móviles/ordenadores que la han abierto hoy</span></div>
+  <div class="kpi"><b id="k-inst">–</b><span>La usan como app instalada (7 días)</span></div>
+  <div class="kpi"><b id="k-push">–</b><span>Con avisos activados</span></div>
+ </div>
+
+ <section class="card">
+  <h2>Cuentas nuevas por día</h2>
+  <div class="bars" id="g-altas"></div><div class="ejes" id="e-altas"></div>
+ </section>
+
+ <section class="card">
+  <h2>Dispositivos que abren la app</h2>
+  <p class="mut" id="disp-nota"></p>
+  <div class="bars" id="g-disp"></div><div class="ejes" id="e-disp"></div>
+  <div class="ley"><i style="background:var(--ac)"></i>Desde el navegador<i style="background:var(--ac2)"></i>Como app instalada</div>
+  <table style="margin-top:10px"><tbody id="t-disp"></tbody></table>
+ </section>
+
+ <section class="card">
+  <h2>Qué hace la gente</h2>
+  <table><tbody id="t-uso"></tbody></table>
+ </section>
+
+ <section class="card">
+  <h2>Bolsas de la gente con cuenta</h2>
+  <table><tbody id="t-bolsas"></tbody></table>
+ </section>
+
+ <section class="card">
+  <h2>Estado de los datos</h2>
+  <table><tbody id="t-datos"></tbody></table>
+ </section>
+ <p class="mut" id="gen"></p>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script>
+{
+const sb = supabase.createClient("https://amjwtkrhwhkkgfmvbpsv.supabase.co", "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6");
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n = (x) => Number(x ?? 0).toLocaleString("es-ES");
+const diaTxt = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+const cuando = (t) => t ? new Date(t).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–";
+const NOMB = { "Enfermeros especialistas en enfermería familiar y comunitaria": "Familiar y Comunitaria", "Enfermeros especialistas en pediatría": "Pediátrica", "Enfermeros especialistas en salud mental": "Salud Mental" };
+const filas = (rows) => rows.map(([a, b, cl]) => `<tr><td>${esc(a)}</td><td class="${cl || ""}">${esc(b)}</td></tr>`).join("");
+
+// Últimos 30 días, rellenando los días sin datos
+function serie(lista) {
+ const m = Object.fromEntries((lista || []).map((x) => [x.d, x]));
+ const out = []; const hoy = new Date();
+ for (let i = 29; i >= 0; i--) {
+  const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - i);
+  const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  out.push({ d: k, n: m[k]?.n ?? 0, i: m[k]?.i ?? 0 });
+ }
+ return out;
+}
+function barras(el, ej, datos) {
+ const max = Math.max(1, ...datos.map((x) => x.n));
+ $(el).innerHTML = datos.map((x) => `<div style="height:${(x.n / max) * 100}%" title="${diaTxt(x.d)}: ${x.n}">${x.i ? `<i style="height:${(x.i / Math.max(1, x.n)) * 100}%"></i>` : ""}</div>`).join("");
+ $(ej).innerHTML = `<span>${diaTxt(datos[0].d)}</span><span>máx. ${max}</span><span>hoy</span>`;
+}
+
+function pintar(r) {
+ const c = r.cuentas, d = r.disp || {}, ll = r.llamadas, dt = r.datos;
+ $("h-total").textContent = n(c.total - c.tuyas);
+ $("h-sub").textContent = `+${n(c.hoy)} hoy · +${n(c.d7)} en 7 días · sin contar vuestras ${c.tuyas} cuentas`;
+ $("k-act").textContent = n(c.activas24h);
+ $("k-disp").textContent = n(d.hoy);
+ $("k-inst").textContent = n(d.inst_d7);
+ $("k-push").textContent = n(r.push.total);
+ barras("g-altas", "e-altas", serie(r.altas_dia));
+ barras("g-disp", "e-disp", serie(r.disp_dia));
+ $("disp-nota").textContent = d.primer_dia ? `Se cuenta desde el ${diaTxt(d.primer_dia)}. Cada móvil cuenta una vez al día, tenga cuenta o no.` : "Se empieza a contar desde hoy: en cuanto alguien abra la app aparecerá aquí.";
+ $("t-disp").innerHTML = filas([
+  ["Hoy", `${n(d.hoy)} (${n(d.inst_hoy)} instalada)`],
+  ["Últimos 7 días", `${n(d.d7)} (${n(d.inst_d7)} instalada)`],
+  ["Últimos 30 días", `${n(d.d30)} (${n(d.inst_d30)} instalada)`],
+  ["Veces que se ha abierto hoy", n(d.aperturas_hoy)]]);
+ $("t-uso").innerHTML = filas([
+  ["Han entrado en su cuenta esta semana", n(c.activas7d)],
+  ["Tienen guardados sus filtros", n(r.ajustes)],
+  ["Han usado la calculadora de méritos", n(r.meritos)],
+  ["Tienen activados los avisos", `${n(r.push.total)}${r.push.fallando ? ` (${r.push.fallando} con fallos)` : ""}`],
+  ["Llamadas añadidas desde la app (total)", n(ll.app_total)],
+  ["Llamadas añadidas desde la app (7 días)", n(ll.app_d7)],
+  ["Mensajes del grupo de Telegram hoy", n(ll.tg_hoy)],
+  ["Mensajes del grupo de Telegram (7 días)", n(ll.tg_d7)]]);
+ $("t-bolsas").innerHTML = r.por_bolsa.length ? filas(r.por_bolsa.map((b) => [NOMB[b.c] || b.c, n(b.n)])) : "<tr><td>Nadie ha guardado puntos todavía</td><td></td></tr>";
+ $("t-datos").innerHTML = filas([
+  ["Último PDF de contratos cargado", dt.ult_pdf ? diaTxt(dt.ult_pdf) : "–"],
+  ["PDF con errores (7 días)", n(dt.pdf_err7), dt.pdf_err7 ? "bad" : "good"],
+  ["Última lectura de la web del SMS", cuando(dt.ult_lista)],
+  ["Errores leyendo el SMS (24 h)", n(dt.lista_err24), dt.lista_err24 ? "bad" : "good"],
+  ["Contratos guardados (total)", n(dt.contratos)],
+  ["Contratos de los últimos 30 días", n(dt.contratos_30)],
+  ["Llamamientos guardados", n(dt.llamamientos)]]);
+ $("gen").textContent = "Datos de " + cuando(r.generado);
+}
+
+async function cargar() {
+ $("b-act").disabled = true;
+ const { data, error } = await sb.rpc("bolsa_sms_admin_resumen");
+ $("b-act").disabled = false;
+ if (error) {
+  ver(false); $("err").textContent = /autorizado/.test(error.message) ? "Esta cuenta no tiene acceso al panel." : "No se han podido cargar los datos.";
+  return;
+ }
+ pintar(data);
+}
+function ver(dentro) {
+ $("login").hidden = dentro; $("panel").hidden = !dentro; $("b-act").hidden = !dentro; $("b-salir").hidden = !dentro;
+}
+
+$("f-login").addEventListener("submit", async (e) => {
+ e.preventDefault(); $("err").textContent = "";
+ const { error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
+ if (error) { $("err").textContent = "Correo o contraseña incorrectos."; return; }
+ ver(true); cargar();
+});
+$("b-act").addEventListener("click", cargar);
+$("b-salir").addEventListener("click", async () => { await sb.auth.signOut(); ver(false); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("panel").hidden) cargar(); });
+
+sb.auth.getSession().then(({ data }) => { if (data.session) { ver(true); cargar(); } else ver(false); });
+}
+</script>
+</body>
+</html>

@@ -67,6 +67,7 @@ async function enlacesMes(anio: number, mes: number) {
   }
   return [];
 }
+const max0 = (u: URL) => +(u.searchParams.get("max") ?? 8);
 const fechaDeUrl = (u: string) => { const m = decodeURIComponent(u).match(/(\d{1,2})[.\-](\d{2})[.\-](\d{2,4})\.pdf/i); return m ? iso(`${m[1].padStart(2, "0")}.${m[2]}.${m[3]}`) : ""; };
 
 Deno.serve(async (req) => {
@@ -79,6 +80,37 @@ Deno.serve(async (req) => {
     const { lines, items, paginas } = await pdfLines(debug);
     const p = parse(lines);
     return Response.json({ items, paginas, lineas: lines.slice(0, 25), fecha: p.fecha, filas: p.filas.length, categorias: [...new Set(p.filas.map((f) => f.categoria))] });
+  }
+
+  // Meses sin PDF de SATSE (agosto): se rellenan con los PDF de UGT, que son la misma tabla del SMS.
+  // ?ugt=2026-08 → lista los PDF del mes con la API pública de WordPress de UGT y carga los que falten.
+  const ugt = u.searchParams.get("ugt");
+  if (ugt && /^\d{4}-\d{2}$/.test(ugt)) {
+    const [ya, ma] = ugt.split("-").map(Number);
+    const fin = new Date(Date.UTC(ya, ma, 10)).toISOString();
+    const ini = new Date(Date.UTC(ya, ma - 1, 1)).toISOString();
+    const urls = new Set<string>();
+    for (let pag = 1; pag <= 5; pag++) {
+      const r = await fetch(`https://murcia.ugt-sp.es/wp-json/wp/v2/media?search=contratos-SMS&after=${ini}&before=${fin}&per_page=100&page=${pag}&_fields=source_url`, { headers: UA });
+      if (!r.ok) break;
+      const js = await r.json(); if (!Array.isArray(js) || !js.length) break;
+      for (const x of js) if (/contratos-SMS-\d{6}(-\d)?\.pdf$/i.test(x.source_url)) urls.add(x.source_url);
+    }
+    const { data: hechos } = await sb.rpc("bolsa_sms_docs_ok");
+    const set = new Set((hechos ?? []) as string[]);
+    const delMes = [...urls].filter((x) => { const m = x.match(/contratos-SMS-(\d{2})(\d{2})(\d{2})/i); return m && +m[2] === ma && 2000 + +m[3] === ya && !set.has(x); });
+    const res: any[] = [];
+    for (const url of delMes.slice(0, max0(u))) {
+      try {
+        const { fecha, filas } = parse((await pdfLines(url)).lines);
+        const m = url.match(/contratos-SMS-(\d{2})(\d{2})(\d{2})/i)!;
+        const f = fecha || `20${m[3]}-${m[2]}-${m[1]}`;
+        const err = filas.length ? null : "sin filas reconocidas (¿PDF escaneado?)";
+        const { data, error } = await sb.rpc("bolsa_sms_guardar_contratos", { p_url: url, p_fecha: f, p_filas: filas, p_error: err });
+        res.push({ fecha: f, filas: data, error: error?.message ?? err });
+      } catch (e) { res.push({ url, error: String(e) }); }
+    }
+    return Response.json({ ugt, encontrados: urls.size, del_mes_pendientes: delMes.length, procesados: res });
   }
 
   // Meses a revisar: por defecto el actual y el anterior; ?desde=2026-01 para cargar histórico

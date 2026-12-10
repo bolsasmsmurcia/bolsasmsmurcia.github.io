@@ -355,7 +355,7 @@ dialog h2{margin:0;font-size:22px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 41 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 42 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
@@ -406,6 +406,16 @@ async function rpc(fn, body) {
  if (!r.ok) throw new Error("HTTP " + r.status);
  return r.json();
 }
+
+// Recuento anónimo de uso: un identificador aleatorio por dispositivo, sin relación con la cuenta ni con los puntos
+(() => {
+ try {
+  let d = localStorage.getItem("bsms:disp");
+  if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 20); localStorage.setItem("bsms:disp", d); }
+  const inst = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  rpc("bolsa_sms_ping", { p_disp: d, p_instalada: inst }).catch(() => {});
+ } catch {}
+})();
 
 async function cargar() {
  $("resumen").innerHTML = "<p>Cargando llamamientos…</p>";
