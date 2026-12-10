@@ -354,7 +354,7 @@ dialog h2{margin:0;font-size:22px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 36 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 37 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
@@ -623,11 +623,15 @@ function pintarDia() {
  // Serie de cada área+ámbito con las llamadas del grupo (para la gráfica)
  const claveAv = (a) => [(a.areas || []).join(","), a.ambito].join("|"), seriesAv = {};
  for (const a of [...S.avisos].filter((a) => a.aceptado !== false).sort((x, y) => x.enviado_at.localeCompare(y.enviado_at))) (seriesAv[claveAv(a)] ||= []).push({ fecha: a.dia, puntos: +a.puntos });
- const tarjetaAv = (a) => {
+ const tarjetaAv = (a, sinArea = false) => {
    const est = a.aceptado === false ? `<span class="estado neutro">Rechazado</span>` : a.dif == null ? `<span class="estado neutro">${ptsTxt(a)} pts</span>`
      : a.dif >= 0 ? `<span class="estado dentro">Te habría tocado</span>` : `<span class="estado fuera">Faltan ${fmt(-a.dif, 2)}</span>`;
    const hora = a.hora_llamada || new Date(a.enviado_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-   return `<li class="item"><div><h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${esc(a.tipo ? (TIPOS[a.tipo] || a.tipo) : a.origen === "app" ? "Llamada añadida en la app" : "Llamada contada en el grupo")}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}${a.discapacidad ? " · turno discapacidad" : ""}</div></div>${est}
+   const etiq = esc(a.tipo ? (TIPOS[a.tipo] || a.tipo) : a.origen === "app" ? "Llamada añadida en la app" : "Llamada contada en el grupo");
+   // Dentro del desplegable de un área, el área ya se sabe: el título pasa a ser el ámbito
+   const cab = sinArea ? `<h3>${esc(a.ambitoN || "Ámbito sin indicar")}</h3><div class="sub"><strong>${etiq}</strong>${a.discapacidad ? " · turno discapacidad" : ""}</div>`
+    : `<h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${etiq}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}${a.discapacidad ? " · turno discapacidad" : ""}</div>`;
+   return `<li class="item"><div>${cab}</div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
     <div class="datos"><span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span></div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
  };
@@ -659,10 +663,10 @@ function pintarDia() {
    const tituloG = (k) => k === "sin" ? "Área sin indicar" : k === "varias" ? "Varias áreas" : `Área ${ROM[k]} · ${AREAS[k] || ""}`;
    const bloques = ordenG.map((k) => {
     const g = grupos[k], toc = mis == null ? null : g.filter((a) => a.dif >= 0).length;
-    return `<li><details class="g-area"${ordenG.length === 1 ? " open" : ""}><summary><span><b>${esc(tituloG(k))}</b><small>${g.length} ${g.length === 1 ? "llamada" : "llamadas"}${toc != null ? ` · ${toc ? `<span class="ok">${toc} te ${toc === 1 ? "habría" : "habrían"} tocado</span>` : "ninguna te habría tocado"}` : ""}</small></span></summary><ul class="lista">${g.map(tarjetaAv).join("")}</ul></details></li>`;
+    return `<li><details class="g-area"${ordenG.length === 1 ? " open" : ""}><summary><span><b>${esc(tituloG(k))}</b><small>${g.length} ${g.length === 1 ? "llamada" : "llamadas"}${toc != null ? ` · ${toc ? `<span class="ok">${toc} te ${toc === 1 ? "habría" : "habrían"} tocado</span>` : "ninguna te habría tocado"}` : ""}</small></span></summary><ul class="lista">${g.map((a) => tarjetaAv(a, !isNaN(k))).join("")}</ul></details></li>`;
    }).join("");
    $("lista").innerHTML = (acept.length ? bloques : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada" : "Nadie contó llamadas ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
-     + (rech.length ? `<li><details class="rech"><summary>Rechazados (${rech.length})</summary><p class="nota-av">Llamadas que la persona rechazó: el contrato pasó a la siguiente de la lista.</p><ul class="lista">${rech.map(tarjetaAv).join("")}</ul></details></li>` : "");
+     + (rech.length ? `<li><details class="rech"><summary>Rechazados (${rech.length})</summary><p class="nota-av">Llamadas que la persona rechazó: el contrato pasó a la siguiente de la lista.</p><ul class="lista">${rech.map((a) => tarjetaAv(a)).join("")}</ul></details></li>` : "");
  } else
  $("lista").innerHTML = filas.length ? filas.map(tarjetaOf).join("") : `<li class="vacio">${S.dia === hoy && !conDatos.includes(hoy) ? "El PDF oficial de hoy todavía no está publicado; suele salir a mediodía." : S.contratos.length ? "No hay contratos ese día con estos filtros." : "No hay contratos de esta bolsa en los últimos 2 meses."}</li>`;
  function tarjetaOf(c) {
