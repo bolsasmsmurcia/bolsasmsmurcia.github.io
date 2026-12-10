@@ -98,6 +98,7 @@ ul.lista{list-style:none;margin:0;padding:0 0 24px;display:grid;gap:10px}
 .sync{font-size:13px;margin-top:6px;opacity:.85;min-height:20px}
 .puesto{font-size:14px;margin-top:4px;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;line-height:1.35}.puesto strong{font-size:16px}
 .avisos-push{margin-top:8px}.b-push{font:inherit;font-weight:700;font-size:14px;background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}.b-push[aria-pressed=true]{background:#fff;color:var(--crim)}
+.b-refrescar{margin-right:auto}.b-prim.b-refrescar{margin-top:10px}
 .sync button{all:unset;text-decoration:underline;cursor:pointer;font-weight:600}
 dialog{border:0;border-radius:18px;padding:0;width:min(440px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(29,20,22,.55)}
@@ -184,7 +185,7 @@ dialog h2{margin:0;font-size:22px}
 <body>
 <header>
  <div class="wrap">
-  <div class="cuenta"><span id="quien"></span><button type="button" id="b-cuenta" class="b-claro">Entrar</button></div>
+  <div class="cuenta"><button type="button" class="b-claro b-refrescar" id="b-refrescar" aria-label="Actualizar la app" title="Actualizar la app">🔄 Actualizar</button><span id="quien"></span><button type="button" id="b-cuenta" class="b-claro">Entrar</button></div>
   <h1>Tu sitio en la bolsa del SMS</h1>
   <p>Escribe tu puntuación y compárala con la del último llamamiento en cada área de salud y ámbito.</p>
   <div class="mandos">
@@ -340,7 +341,8 @@ dialog h2{margin:0;font-size:22px}
   <p>Los <strong>contratos del día</strong> salen de los PDF «Nombramientos SMS» que <a href="https://murcia.satse.es/">publica a diario SATSE Región de Murcia</a>: para cada área, ámbito y tipo de contrato, la puntuación más baja con la que se asignó ese día.</p>
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 27 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 28 (10 dic 2026)</p>
+ <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
@@ -1200,6 +1202,19 @@ $("mis").addEventListener("input", (e) => {
 });
 $("cat").addEventListener("change", (e) => { S.cat = e.target.value; store.set("cat", S.cat); $("mis").value = S.mis; pintarSync(); actualizarPuesto(); setTimeout(window.actualizarAvisosPush, 500); S.areas = []; S.ambs = []; store.set("areas", []); store.set("ambs", []); cargar(); });
 $("orden").addEventListener("change", (e) => { S.orden = e.target.value; store.set("orden", S.orden); pintar(); });
+
+// Botón de actualizar: borra la copia guardada y vuelve a cargar la última versión
+async function refrescarApp(b) {
+ b.disabled = true; b.textContent = "⏳ Actualizando…";
+ try {
+  const reg = await navigator.serviceWorker?.getRegistration();
+  await reg?.update().catch(() => {});
+  if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+ } catch {}
+ const u = new URL(location.href); u.searchParams.set("v", Date.now()); location.replace(u.toString());
+}
+for (const id of ["b-refrescar", "b-refrescar2"]) $(id).onclick = (e) => refrescarApp(e.currentTarget);
+if (new URL(location.href).searchParams.has("v")) history.replaceState(null, "", location.pathname);
 
 let aviso;
 // Botón de instalar: si el navegador lo permite, instala con un toque; si no, explica los pasos con dibujos
