@@ -343,7 +343,7 @@ dialog h2{margin:0;font-size:22px}
   <p>Los <strong>contratos del día</strong> salen de los PDF «Nombramientos SMS» que <a href="https://murcia.satse.es/">publica a diario SATSE Región de Murcia</a>: para cada área, ámbito y tipo de contrato, la puntuación más baja con la que se asignó ese día.</p>
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 30 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 31 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
@@ -1129,7 +1129,9 @@ const fmtP = (x) => x.toLocaleString("es-ES", { minimumFractionDigits: 2, maximu
 function calcMeritos(clave) {
  const B = BAREMOS[clave], d = S.meritos[clave] || {}, por = {};
  let A = 0, Bp = 0;
- for (const it of B.items) { const crudo = it.c(d[it.id] || {}); const p = Math.min(crudo, it.max); por[it.id] = { p, tope: crudo > it.max }; if (it.s === "A") A += p; else Bp += p; }
+ // El SMS corta (no redondea) cada apartado a 3 decimales: 7,0286 → 7,028
+ const trunc = (x) => Math.floor(x * 1000 + 1e-6) / 1000;
+ for (const it of B.items) { const crudo = it.c(d[it.id] || {}); const p = trunc(Math.min(crudo, it.max)); por[it.id] = { p, tope: crudo > it.max }; if (it.s === "A") A += p; else Bp += p; }
  const a = Math.min(A, B.topeA), b = Math.min(Bp, B.topeB);
  return { por, a, b, topeA: A > B.topeA, topeB: Bp > B.topeB, total: Math.round((a + b) * 1000) / 1000 };
 }
