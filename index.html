@@ -354,7 +354,7 @@ dialog h2{margin:0;font-size:22px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 37 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 38 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
@@ -551,8 +551,9 @@ const nomsTxt = () => grupoDia() ? "" : S.vista === "dia" ? listaTxt(S.tipos, (t
 function resumenFiltros() {
  const n = (!grupoDia() && (S.vista === "dia" ? S.tipos : S.noms).length ? 1 : 0) + (S.areas.length ? 1 : 0) + (S.ambs.length ? 1 : 0) + (S.turno ? 1 : 0);
  $("n-filtros").textContent = n ? String(n) : "";
- $("resumen-f").textContent = [nomsTxt(), listaTxt(S.areas, (a) => num(a) ? "Área " + ROM[num(a)] : a, "todas las áreas"),
-  listaTxt(S.ambs, (a) => AMB_CORTO[a] || a, "todos los ámbitos"), S.turno === "disc" ? "turno de discapacidad" : S.turno === "general" ? "turno general" : ""].filter(Boolean).join(" · ");
+ const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+ $("resumen-f").textContent = mayus([nomsTxt(), listaTxt(S.areas, (a) => num(a) ? "Área " + ROM[num(a)] : a, "todas las áreas"),
+  listaTxt(S.ambs, (a) => AMB_CORTO[a] || a, "todos los ámbitos"), S.turno === "disc" ? "turno de discapacidad" : S.turno === "general" ? "turno general" : ""].filter(Boolean).join(" · "));
 }
 function panel(abrirlo) {
  $("panel-f").hidden = !abrirlo; $("b-filtros").setAttribute("aria-expanded", abrirlo);
