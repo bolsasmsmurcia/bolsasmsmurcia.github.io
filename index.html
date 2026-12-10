@@ -360,14 +360,14 @@ dialog h2{margin:0;font-size:22px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 45 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 46 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 45; // súbelo también en version.json en cada actualización
+const VERSION_APP = 46; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -587,6 +587,13 @@ const num = (area) => { const r = area.replace(/^Área\s+/i, "").trim(); const i
 
 // Agrupa las tarjetas en desplegables por área. clave(x) → nº de área, "varias" o "sin".
 // tarjeta(x, sinArea) pinta la tarjeta; ok(x) dice si «te toca». palabras = [singular, plural, texto de ok]
+// Momento de la llamada: el día y la hora que dice el mensaje («Hora de la llamada»); si no la dice, la hora a la que se escribió
+const horaLlamada = (a) => {
+ const d = new Date(a.enviado_at);
+ const dia = a.dia || d.toLocaleDateString("sv-SE");
+ const h = a.hora_llamada && /^\d{1,2}:\d{2}$/.test(a.hora_llamada) ? a.hora_llamada.padStart(5, "0") : d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", hour12: false });
+ return dia + " " + h;
+};
 function bloquesArea(items, clave, tarjeta, ok, palabras) {
  const g = {};
  for (const x of items) (g[clave(x)] ||= []).push(x);
@@ -651,7 +658,7 @@ function pintarDia() {
    b.querySelector("b")?.remove(); if (n) b.insertAdjacentHTML("beforeend", `<b>${n}</b>`);
  }
  const acept = avs.filter((a) => a.aceptado !== false).map((a) => ({ ...a, dif: mis == null ? null : mis - a.puntos })),
-       rech = avs.filter((a) => a.aceptado === false);
+       rech = avs.filter((a) => a.aceptado === false).sort((a, b) => horaLlamada(b).localeCompare(horaLlamada(a)));
  const ptsTxt = (a) => (a.aproximado ? "≈" : "") + Number(a.puntos).toLocaleString("es-ES", { maximumFractionDigits: 3 });
  const periodoAv = (a) => a.fechas ? (a.fechas.inicio && a.fechas.fin ? `Del ${fecha(a.fechas.inicio)} al ${fecha(a.fechas.fin)}` : a.fechas.fin ? `Hasta el ${fecha(a.fechas.fin)}` : `El ${fecha(a.fechas.inicio)}`)
    : a.duracion ? "Contrato: " + a.duracion : "";
@@ -690,7 +697,7 @@ function pintarDia() {
   return;
  }
  if (grupo) {
-   acept.sort({ cerca: (a, b) => (a.dif == null ? b.puntos - a.puntos : b.dif - a.dif), area: (a, b) => (a.areas?.[0] ?? 99) - (b.areas?.[0] ?? 99) || (a.ambito || "").localeCompare(b.ambito || "") || b.puntos - a.puntos, fecha: (a, b) => b.enviado_at.localeCompare(a.enviado_at) }[S.orden]);
+   acept.sort({ cerca: (a, b) => (a.dif == null ? b.puntos - a.puntos : b.dif - a.dif), area: (a, b) => (a.areas?.[0] ?? 99) - (b.areas?.[0] ?? 99) || (a.ambito || "").localeCompare(b.ambito || "") || b.puntos - a.puntos, fecha: (a, b) => horaLlamada(b).localeCompare(horaLlamada(a)) || b.puntos - a.puntos }[S.orden]);
    $("cuenta").textContent = `${acept.length} ${acept.length === 1 ? "llamada" : "llamadas"}`;
    const ocultas = avsDia.filter((a) => a.aceptado !== false).length - acept.length;
    $("avisos").innerHTML = `<button type="button" class="b-anadir" id="b-anadir">＋ Añadir mi llamada</button><details class="info-av"><summary>ℹ️ Sin confirmar · ¿qué es esto?</summary><p class="nota-av">Llamadas que la gente cuenta en el grupo de Telegram o añade aquí y que todavía no salen en el PDF oficial; cuando salen, pasan solas a «Oficiales». «≈» indica puntos aproximados («y pico»).</p></details>${ocultas ? `<p class="nota-av">Hay ${ocultas} ${ocultas === 1 ? "llamada más que no cumple" : "llamadas más que no cumplen"} tus filtros de área o ámbito.</p>` : ""}`;
@@ -741,7 +748,7 @@ function pintar() {
  filas = Object.values(uno).map((f) => ({ ...f, dif: mis == null ? null : mis - f.puntos }));
  const ord = { cerca: (a, b) => (a.dif == null ? 0 : b.dif - a.dif) || (num(a.area) ?? 99) - (num(b.area) ?? 99),
   area: (a, b) => (num(a.area) ?? 99) - (num(b.area) ?? 99) || a.ambito.localeCompare(b.ambito),
-  fecha: (a, b) => (b.fecha_llamamiento || "").localeCompare(a.fecha_llamamiento || "") };
+  fecha: (a, b) => (b.fecha_llamamiento || "").localeCompare(a.fecha_llamamiento || "") || b.puntos - a.puntos };
  filas.sort(ord[S.orden]);
 
  const maxP = Math.max(mis || 0, ...filas.map((f) => f.puntos), 1);
