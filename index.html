@@ -145,6 +145,14 @@ dialog h2{margin:0;font-size:22px}
 .m-campos input,.m-campos select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%;box-sizing:border-box}
 .m-campos label.check{display:flex;align-items:center;gap:10px;font-size:15px;flex-basis:100%}
 .m-campos input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--crim2)}
+.evo{max-height:calc(100dvh - 40px);overflow:auto}
+#evo-graf svg{width:100%;height:auto;display:block;background:var(--bg);border-radius:12px}
+.evo-ley{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}.evo-ley i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.evo-ley .l1{background:var(--crim2)}.evo-ley .l2{background:#8a8a8a;height:8px;width:8px;border-radius:50%}.evo-ley .l3{background:var(--gold);height:8px;width:8px;border-radius:50%}.evo-ley .l4{background:#2e8b57}
+#evo-res{margin:0;font-size:15px}
+.b-evo{font-size:14px;padding:4px 0}
+.margen{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;margin-bottom:6px}.margen select{font:inherit;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.cuando{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .rech{margin-top:6px}.rech ul{list-style:none;padding:0;display:grid;gap:10px}.rech summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}.rech li{opacity:.75}
 .avisos h2{margin:0;font-size:17px}.avisos h2 span{white-space:nowrap;font-size:12px;font-weight:700;background:var(--gold);color:#1d1416;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .nota-av{margin:4px 0 8px;font-size:13px;color:var(--muted)}
@@ -227,6 +235,16 @@ dialog h2{margin:0;font-size:22px}
  </form>
 </dialog>
 
+<dialog id="dlg-evo" aria-labelledby="evo-t">
+ <form method="dialog" class="evo">
+  <h2 id="evo-t">Evolución</h2>
+  <p class="nota" id="evo-sub"></p>
+  <div id="evo-graf"></div>
+  <div class="evo-ley"><span><i class="l1"></i>Último llamado (web del SMS)</span><span><i class="l2"></i>Contratos (PDF diarios)</span><span><i class="l3"></i>Llamadas del grupo</span><span><i class="l4"></i>Tu nota</span></div>
+  <p id="evo-res"></p>
+  <button type="submit" class="cerrar" aria-label="Cerrar">×</button>
+ </form>
+</dialog>
 <dialog id="dlg-ll" aria-labelledby="ll-t">
  <form id="f-ll" novalidate>
   <h2 id="ll-t">Añadir una llamada</h2>
@@ -273,6 +291,7 @@ dialog h2{margin:0;font-size:22px}
  <div class="subvistas" id="subdia" role="tablist" aria-label="Origen de los datos" hidden>
   <button type="button" role="tab" class="subvista" data-sub="oficial">Oficiales <small>SMS · SATSE</small></button>
   <button type="button" role="tab" class="subvista" data-sub="grupo">Extraoficiales <small>grupo de Telegram</small></button>
+  <button type="button" role="tab" class="subvista" data-sub="cerca">Cerca de mí <small>últimos 14 días</small></button>
  </div>
  <div class="fila dias" id="dias" role="group" aria-label="Día" hidden></div>
  <section id="avisos" class="avisos" hidden aria-live="polite"></section>
@@ -332,7 +351,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 // Puntos por bolsa: { "Enfermería": "112,5", ... } (texto tal como lo escribe la persona)
 const ptsIni = store.get("pts", null) ?? (store.get("mis", "") ? { [CATS[0][0]]: store.get("mis", "") } : {});
-let S = { cat: store.get("cat", CATS[0][0]), pts: ptsIni, noms: store.get("noms", ["nombramientos temporales"]), tipos: store.get("tipos", []), vista: store.get("vista", "posicion"), sub: store.get("sub", "oficial"), dia: "", contratos: [], avisos: [],
+let S = { margen: store.get("margen", 5), cat: store.get("cat", CATS[0][0]), pts: ptsIni, noms: store.get("noms", ["nombramientos temporales"]), tipos: store.get("tipos", []), vista: store.get("vista", "posicion"), sub: store.get("sub", "oficial"), dia: "", contratos: [], avisos: [],
           areas: store.get("areas", []), ambs: store.get("ambs", []), orden: store.get("orden", "cerca"), filas: [] };
 Object.defineProperty(S, "mis", { get() { return S.pts[S.cat] ?? ""; } });
 
@@ -518,7 +537,8 @@ function pintarDia() {
  const limTxt = lim.toLocaleDateString("sv-SE");
  const conDatos = [...new Set(S.contratos.map((c) => c.fecha))].filter((f) => f >= limTxt && f <= hoy);
  const conAvisos = S.avisos.filter((a) => !a.oficial).map((a) => a.dia).filter((f) => f >= limTxt && f <= hoy);
- const grupo = S.sub === "grupo";
+ const grupo = S.sub === "grupo", cerca = S.sub === "cerca";
+ $("dias").hidden = cerca;
  const base = grupo ? conAvisos : conDatos;
  const fechas = [...new Set([hoy, ...base])].sort().reverse();
  if (!fechas.includes(S.dia)) S.dia = base.length ? fechas.find((f) => base.includes(f)) : hoy;
@@ -534,9 +554,18 @@ function pintarDia() {
  $("cuenta").textContent = `${filas.length} ${filas.length === 1 ? "contrato" : "contratos"}`;
  const pasaAv = (a) => (!S.areas.length || a.areasN.some((x) => S.areas.includes(x))) && (!S.ambs.length || S.ambs.includes(a.ambitoN));
  const avsDia = S.avisos.filter((a) => !a.oficial && a.dia === S.dia), avs = avsDia.filter(pasaAv);
+ const d14 = new Date(); d14.setDate(d14.getDate() - 14); const d14t = d14.toLocaleDateString("sv-SE");
+ function cercaLista() {
+  if (mis == null) return [];
+  const m = S.margen || 5, cerca = (p) => Math.abs(p - mis) <= m;
+  const of = S.contratos.filter((c) => c.fecha >= d14t && pasa(c) && cerca(c.puntos)).map((c) => ({ dia: c.fecha, o: c, av: false }));
+  const gr = S.avisos.filter((a) => !a.oficial && a.aceptado !== false && a.dia >= d14t && pasaAv(a) && cerca(+a.puntos)).map((a) => ({ dia: a.dia, o: a, av: true }));
+  return [...of, ...gr].sort((a, b) => b.dia.localeCompare(a.dia) || Math.abs(a.o.puntos - mis) - Math.abs(b.o.puntos - mis));
+ }
+ const cercaN = () => cercaLista().length;
  for (const b of document.querySelectorAll(".subvista")) {
    b.setAttribute("aria-selected", b.dataset.sub === S.sub);
-   const n = b.dataset.sub === "grupo" ? avs.filter((a) => a.aceptado !== false).length : filas.length;
+   const n = b.dataset.sub === "grupo" ? avs.filter((a) => a.aceptado !== false).length : b.dataset.sub === "cerca" ? cercaN() : filas.length;
    b.querySelector("b")?.remove(); if (n) b.insertAdjacentHTML("beforeend", `<b>${n}</b>`);
  }
  const acept = avs.filter((a) => a.aceptado !== false).map((a) => ({ ...a, dif: mis == null ? null : mis - a.puntos })),
@@ -557,7 +586,21 @@ function pintarDia() {
     <div class="datos"><span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span></div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
  };
  document.querySelector(".barra").hidden = false; $("lista").hidden = false;
- $("avisos").hidden = !grupo;
+ $("avisos").hidden = !grupo && !cerca;
+ const catTxtC = CATS.find((c) => c[0] === S.cat)?.[1] || S.cat;
+ if (cerca) {
+  const lista = cercaLista();
+  $("cuenta").textContent = `${lista.length} ${lista.length === 1 ? "resultado" : "resultados"}`;
+  $("avisos").innerHTML = `<label class="margen">Margen <select id="margen">${[2, 5, 10, 20].map((m) => `<option value="${m}"${S.margen === m ? " selected" : ""}>± ${m} puntos</option>`).join("")}</select></label><p class="nota-av">Contratos oficiales y llamadas del grupo de los <strong>últimos 14 días</strong> que fueron a gente con una nota parecida a la tuya. Son los que están más a punto de llegarte. Se aplican tus filtros de área y ámbito.</p>`;
+  $("margen").onchange = (e) => { S.margen = +e.target.value; store.set("margen", S.margen); pintar(); };
+  $("lista").innerHTML = mis == null ? `<li class="vacio">Escribe tus puntos arriba para ver lo que está cerca de tu nota.</li>`
+   : lista.length ? lista.map((x) => `<li class="cuando">${esc(new Date(x.dia + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }))}${x.av ? " · grupo" : " · oficial"}</li>` + (x.av ? tarjetaAv({ ...x.o, dif: mis - x.o.puntos }) : tarjetaOf({ ...x.o, dif: mis - x.o.puntos }))).join("")
+   : `<li class="vacio">No hay contratos a ± ${S.margen} puntos de tu nota en los últimos 14 días${S.areas.length || S.ambs.length ? " con estos filtros" : ""}. Prueba con un margen mayor.</li>`;
+  const dentro = lista.filter((x) => x.o.puntos <= mis).length;
+  $("resumen").innerHTML = mis == null ? `<p>Escribe tus puntos para ver los contratos cercanos a tu nota.</p>` : `<span class="big">${lista.length}</span><p>${lista.length === 1 ? "contrato o llamada" : "contratos y llamadas"} de ${esc(catTxtC)} a ± ${S.margen} puntos de tus <strong>${fmt(mis)}</strong> en los últimos 14 días. ${dentro} ${dentro === 1 ? "fue" : "fueron"} a alguien con menos puntos que tú.</p>`;
+  $("estado").textContent = "Cerca de mí: PDF diarios de SATSE y llamadas del grupo de Telegram.";
+  return;
+ }
  if (grupo) {
    acept.sort({ cerca: (a, b) => (a.dif == null ? b.puntos - a.puntos : b.dif - a.dif), area: (a, b) => (a.areas?.[0] ?? 99) - (b.areas?.[0] ?? 99) || (a.ambito || "").localeCompare(b.ambito || "") || b.puntos - a.puntos, fecha: (a, b) => b.enviado_at.localeCompare(a.enviado_at) }[S.orden]);
    $("cuenta").textContent = `${acept.length} ${acept.length === 1 ? "llamada" : "llamadas"}`;
@@ -566,7 +609,8 @@ function pintarDia() {
    $("lista").innerHTML = (acept.length ? acept.map(tarjetaAv).join("") : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada" : "Nadie contó llamadas ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
      + (rech.length ? `<li><details class="rech"><summary>Rechazados (${rech.length})</summary><p class="nota-av">Llamadas que la persona rechazó: el contrato pasó a la siguiente de la lista.</p><ul class="lista">${rech.map(tarjetaAv).join("")}</ul></details></li>` : "");
  } else
- $("lista").innerHTML = filas.length ? filas.map((c) => {
+ $("lista").innerHTML = filas.length ? filas.map(tarjetaOf).join("") : `<li class="vacio">${S.dia === hoy && !conDatos.includes(hoy) ? "El PDF oficial de hoy todavía no está publicado; suele salir a mediodía." : S.contratos.length ? "No hay contratos ese día con estos filtros." : "No hay contratos de esta bolsa en los últimos 2 meses."}</li>`;
+ function tarjetaOf(c) {
   const titulo = c.areas.length > 1 ? `Áreas ${c.areas.map((n) => ROM[n]).join(", ")}` : `Área ${ROM[c.areas[0]]} · ${AREAS[c.areas[0]] || ""}`;
   const est = c.dif == null ? `<span class="estado neutro">${fmt(c.puntos)} pts</span>`
    : c.dif >= 0 ? `<span class="estado dentro">Te habría tocado</span>` : `<span class="estado fuera">Faltan ${fmt(-c.dif, 2)}</span>`;
@@ -574,7 +618,7 @@ function pintarDia() {
   return `<li class="item"><div><h3>${titulo}</h3><div class="sub"><strong>${esc(TIPOS[c.tipo] || c.tipo)}</strong> · ${esc(c.ambitoN)}${c.discapacidad ? " · turno discapacidad" : ""}${c.observaciones ? " · " + esc(c.observaciones) : ""}</div></div>${est}
    ${sparkline(series[clave(c)] || [], mis)}
    <div class="datos"><span>Asignado con <strong>${fmt(c.puntos)}</strong> pts</span><span>${periodo}</span>${c.grupo ? `<span class="confirm">✓ También contado en el grupo${c.grupo.hora_llamada ? ` (llamada a las ${esc(c.grupo.hora_llamada)})` : ""}</span>` : ""}</div></li>`;
- }).join("") : `<li class="vacio">${S.dia === hoy && !conDatos.includes(hoy) ? "El PDF oficial de hoy todavía no está publicado; suele salir a mediodía." : S.contratos.length ? "No hay contratos ese día con estos filtros." : "No hay contratos de esta bolsa en los últimos 2 meses."}</li>`;
+ }
  const catTxt = CATS.find((c) => c[0] === S.cat)?.[1] || S.cat;
  if (grupo) {
   const tocaG = acept.filter((a) => mis != null && mis >= a.puntos).length;
@@ -620,7 +664,8 @@ function pintar() {
   return `<li class="item"><div><h3>${n ? `Área ${ROM[n]} · ${AREAS[n]}` : esc(f.area)}</h3><div class="sub">${S.noms.length !== 1 ? `<strong>${esc(NOM[f.nombramiento] || f.nombramiento)}</strong> · ` : ""}${esc(f.ambito)}${f.tipo_llamamiento ? " · " + esc(f.tipo_llamamiento) : ""}</div></div>${est}
    <div class="escala${f.dif != null && f.dif >= 0 ? " ok" : ""}" aria-hidden="true">${mis ? `<i style="width:${(Math.min(mis, maxP) / maxP * 100).toFixed(1)}%"></i>` : ""}<u style="left:calc(${(f.puntos / maxP * 100).toFixed(1)}% - 1px)"></u></div>
    <div class="datos"><span>Último llamado: <strong>${fmt(f.puntos)}</strong> pts</span><span>El ${fecha(f.fecha_llamamiento)}${recientes != null && recientes > 60 ? " (hace mucho)" : ""}</span>
-   ${h ? `<span>Antes: <strong>${fmt(h.puntos)}</strong> (${fecha(h.fecha_llamamiento)})</span>` : ""}<span>${esc(f.convocatoria || "")}</span></div></li>`;
+   ${h ? `<span>Antes: <strong>${fmt(h.puntos)}</strong> (${fecha(h.fecha_llamamiento)})</span>` : ""}<span>${esc(f.convocatoria || "")}</span></div>
+   <div><button type="button" class="b-link b-evo" data-n="${n || ""}" data-amb="${esc(f.ambito)}" data-nom="${esc(f.nombramiento)}">📈 Ver evolución</button></div></li>`;
  }).join("") : `<li class="vacio">No hay llamamientos con estos filtros.</li>`;
 
  // Resumen
@@ -714,6 +759,70 @@ function parsePlantilla(t) {
   };
 }
 
+
+// --- Evolución de un área + ámbito ---
+function abrirEvolucion(n, amb, nom) {
+ const mis = misPuntos(), hoy = new Date().toLocaleDateString("sv-SE");
+ const ll = S.filas.filter((f) => num(f.area) === n && f.ambito === amb && f.nombramiento === nom && f.fecha_llamamiento)
+  .map((f) => ({ d: f.fecha_llamamiento, p: +f.puntos }));
+ const porDia = {}; for (const x of ll) porDia[x.d] = Math.min(porDia[x.d] ?? Infinity, x.p);
+ const linea = Object.entries(porDia).map(([d, p]) => ({ d, p })).sort((a, b) => a.d.localeCompare(b.d));
+ const ct = S.contratos.filter((c) => c.areas.includes(n) && c.ambitoN === amb).map((c) => ({ d: c.fecha, p: +c.puntos }));
+ const av = S.avisos.filter((a) => a.aceptado !== false && (a.areas || []).includes(n) && a.ambitoN === amb).map((a) => ({ d: a.dia, p: +a.puntos }));
+ const todos = [...linea, ...ct, ...av];
+ $("evo-t").textContent = `Área ${ROM[n] || "?"} · ${AREAS[n] || ""}`;
+ $("evo-sub").textContent = `${amb} · ${NOM[nom] || nom}`;
+ if (!todos.length) { $("evo-graf").innerHTML = ""; $("evo-res").textContent = "Todavía no hay datos suficientes para dibujar la evolución."; }
+ else {
+  const W = 340, H = 210, L = 38, R = 10, T = 10, B = 26;
+  const ds = todos.map((x) => x.d).concat(hoy).sort(), d0 = new Date(ds[0] + "T12:00:00"), d1 = new Date(hoy + "T12:00:00");
+  const span = Math.max(1, (d1 - d0) / 864e5);
+  // Escala sin los valores extremos (los que se salen quedan pegados al borde)
+  const ps = todos.map((x) => x.p).sort((a, b) => a - b), q = (t) => ps[Math.min(ps.length - 1, Math.floor(t * (ps.length - 1)))];
+  let pMin = Math.min(q(0.05), mis ?? Infinity), pMax = Math.max(q(0.95), mis ?? -Infinity); const pad = Math.max(2, (pMax - pMin) * 0.12); pMin = Math.max(0, pMin - pad); pMax += pad;
+  const X = (d) => L + (W - L - R) * ((new Date(d + "T12:00:00") - d0) / 864e5) / span, Y = (p) => T + (H - T - B) * (1 - (Math.min(pMax, Math.max(pMin, p)) - pMin) / (pMax - pMin));
+  const ticks = [0, 0.5, 1].map((t) => pMin + (pMax - pMin) * t);
+  const fechasTick = [ds[0], new Date((+d0 + +d1) / 2).toLocaleDateString("sv-SE"), hoy];
+  const f2 = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfica de evolución">`;
+  svg += ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="currentColor" opacity=".12"/><text x="${L - 4}" y="${Y(t) + 4}" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">${Math.round(t)}</text>`).join("");
+  svg += fechasTick.map((d, i) => `<text x="${X(d)}" y="${H - 8}" font-size="10" text-anchor="${["start", "middle", "end"][i]}" fill="currentColor" opacity=".6">${f2(d)}</text>`).join("");
+  if (mis != null) svg += `<line x1="${L}" x2="${W - R}" y1="${Y(mis)}" y2="${Y(mis)}" stroke="#2e8b57" stroke-width="2" stroke-dasharray="5 4"/>`;
+  svg += ct.map((x) => `<circle cx="${X(x.d)}" cy="${Y(x.p)}" r="3" fill="#8a8a8a" opacity=".75"/>`).join("");
+  svg += av.map((x) => `<circle cx="${X(x.d)}" cy="${Y(x.p)}" r="3.5" fill="var(--gold)" stroke="#6b4e00" stroke-width=".6"/>`).join("");
+  if (linea.length > 1) svg += `<polyline fill="none" stroke="var(--crim2)" stroke-width="2.5" stroke-linejoin="round" points="${linea.map((x) => `${X(x.d)},${Y(x.p)}`).join(" ")}"/>`;
+  svg += linea.map((x) => `<circle cx="${X(x.d)}" cy="${Y(x.p)}" r="3" fill="var(--crim2)"/>`).join("");
+  $("evo-graf").innerHTML = svg + "</svg>";
+  // Resumen: tendencia de los contratos (media de la primera mitad frente a la segunda)
+  const serie = (ct.length >= 4 ? ct : linea.length >= 2 ? linea : ct).slice().sort((a, b) => a.d.localeCompare(b.d));
+  let txt = "";
+  if (serie.length >= 2) {
+   const mitad = Math.floor(serie.length / 2), med = (a) => a.reduce((s, x) => s + x.p, 0) / a.length;
+   const a1 = med(serie.slice(0, mitad)), a2 = med(serie.slice(mitad)), dif = a2 - a1;
+   txt = Math.abs(dif) < 1 ? "La nota se mantiene bastante estable." : dif < 0 ? `La nota <strong>baja</strong>: unos ${fmt(-dif, 1)} puntos de media entre el principio y el final del periodo. La lista avanza.` : `La nota <strong>sube</strong>: unos ${fmt(dif, 1)} puntos de media. Se están cubriendo menos puestos o entra gente con más puntos.`;
+  }
+  if (mis != null && ct.length) { const toc = ct.filter((x) => x.p <= mis).length; txt += ` Con tu nota te habrían tocado <strong>${toc} de ${ct.length}</strong> contratos de los PDF diarios.`; }
+  $("evo-res").innerHTML = txt || "Hay pocos datos todavía para ver una tendencia.";
+ }
+ try { $("dlg-evo").showModal(); } catch { $("dlg-evo").setAttribute("open", ""); }
+}
+$("lista").addEventListener("click", (e) => { const b = e.target.closest(".b-evo"); if (b) abrirEvolucion(+b.dataset.n, b.dataset.amb, b.dataset.nom); });
+
+// --- Filtros guardados en la cuenta (sirven también para los avisos) ---
+let tAj;
+function guardarAjustes() {
+ clearTimeout(tAj);
+ tAj = setTimeout(() => { if (sb && usuario) sb.rpc("bolsa_sms_guardar_ajustes", { p_datos: { areas: S.areas, ambs: S.ambs, cat: S.cat } }).then(() => {}); if (window.actualizarAvisosPush) window.actualizarAvisosPush(); }, 800);
+}
+{ const _set = store.set; store.set = function (k, v) { _set.call(store, k, v); if (k === "areas" || k === "ambs") guardarAjustes(); }; }
+async function traerAjustes() {
+ if (!sb || !usuario) return;
+ const { data } = await sb.rpc("bolsa_sms_mis_ajustes");
+ const d = data || {};
+ if ((d.areas?.length || d.ambs?.length) && !S.areas.length && !S.ambs.length && (!d.cat || d.cat === S.cat)) {
+  S.areas = d.areas || []; S.ambs = d.ambs || []; localStorage.setItem("bsms:areas", JSON.stringify(S.areas)); localStorage.setItem("bsms:ambs", JSON.stringify(S.ambs)); pintarFiltros(); pintar();
+ } else if (S.areas.length || S.ambs.length) guardarAjustes();
+}
 
 // --- Llamadas que ha añadido esta persona (para poder borrarlas) ---
 S.mias = new Set();
@@ -886,7 +995,7 @@ if (sb) {
   const antes = usuario?.id;
   usuario = session?.user || null;
   if (ev === "PASSWORD_RECOVERY") { $("dlg").dataset.recup = "1"; abrir(); }
-  if (usuario && usuario.id !== antes) { setTimeout(traerPuntos, 0); setTimeout(traerMeritos, 0); }
+  if (usuario && usuario.id !== antes) { setTimeout(traerPuntos, 0); setTimeout(traerMeritos, 0); setTimeout(traerAjustes, 0); }
   if ((usuario?.id || null) !== (antes || null)) setTimeout(() => cargarMias(true), 0);
   pintarSync(); if ($("dlg").open) vista();
  });
