@@ -198,31 +198,57 @@ dialog h2{margin:0;font-size:22px}
 .subvista[aria-selected=true]{border-color:var(--crim2);box-shadow:inset 0 -3px 0 var(--crim2)}
 .subvista b{display:inline-block;min-width:20px;margin-left:4px;font-size:12px;background:var(--crim2);color:light-dark(#fff,#141011);border-radius:99px;padding:0 6px}
 #lista[hidden],.barra[hidden]{display:none}
-@media(max-width:600px){.mandos{grid-template-columns:1fr}.item{grid-template-columns:1fr}.estado{text-align:left;justify-self:start}.fila b{width:auto}}
+@media(max-width:600px){.item{grid-template-columns:1fr}.estado{text-align:left;justify-self:start}.fila b{width:auto}}
 @media(prefers-reduced-motion:no-preference){.escala i{transition:width .5s ease}}
+
+/* Cabecera compacta */
+header{padding:calc(env(safe-area-inset-top) + 12px) 0 46px}
+.paisaje{height:52px}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+header h1{font-size:clamp(19px,4.6vw,30px);margin:0;line-height:1.15}
+.cab .cuenta{margin:0;flex:none;max-width:55%;justify-content:flex-end}
+.cab .cuenta #quien{font-size:12px}
+@media(max-width:600px){.cab .cuenta #quien{display:none}}
+.mandos{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px}
+label.lab{font-size:12px;margin-bottom:4px}
+.puntos{padding:2px 12px;border-radius:12px;min-height:52px;align-items:center}
+.puntos input{font-size:clamp(24px,6vw,34px)}
+header select{min-height:52px;padding:10px 12px;border-radius:12px}
+.puesto{margin-top:8px;font-size:13px}.puesto strong{font-size:15px}
+header .sync{min-height:0;margin-top:4px;font-size:12px}
+.pastillas{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pastillas .b-push{min-height:40px;padding:6px 14px}
+header .b-refrescar{margin:0}
+#instalar{min-height:44px;padding:8px 14px;font-size:15px;margin-top:12px;border-radius:12px}
+#instalar small{display:none}
 </style>
 </head>
 <body>
 <header>
  <div class="wrap">
-  <div class="cuenta"><button type="button" class="b-claro b-refrescar" id="b-refrescar" aria-label="Actualizar la app" title="Actualizar la app">🔄 Actualizar</button><span id="quien"></span><button type="button" id="b-cuenta" class="b-claro">Entrar</button></div>
-  <h1>Tu sitio en la bolsa del SMS</h1>
-  <p>Escribe tu puntuación y compárala con la del último llamamiento en cada área de salud y ámbito.</p>
+  <div class="cab">
+   <h1>Tu sitio en la bolsa del SMS</h1>
+   <div class="cuenta"><span id="quien"></span><button type="button" id="b-cuenta" class="b-claro">Entrar</button></div>
+  </div>
   <div class="mandos">
    <div>
-    <label class="lab" for="mis">Tus puntos en la bolsa</label>
+    <label class="lab" for="mis">Tus puntos</label>
     <div class="puntos"><input id="mis" inputmode="decimal" autocomplete="off" placeholder="0,000" aria-describedby="ayuda-puntos"><span>pts</span></div>
-    <div id="sync" class="sync"></div>
-    <div id="puesto" class="puesto" hidden></div>
-    <div class="avisos-push"><button type="button" id="b-push" class="b-push">🔔 Avisarme cuando la lista llegue a mi nota</button><div id="push-msg" class="sync"></div></div>
-    <div class="avisos-push"><button type="button" id="b-tel" class="b-push">📞 Teléfonos de interés</button></div>
    </div>
    <div>
     <label class="lab" for="cat">Bolsa</label>
     <select id="cat"></select>
    </div>
   </div>
-  <button id="instalar" type="button"><span aria-hidden="true" style="font-size:26px">📲</span><span>Instalar la app en el móvil<small>Para tenerla con su icono, como una app más</small></span></button>
+  <div id="puesto" class="puesto" hidden></div>
+  <div id="sync" class="sync"></div>
+  <div class="pastillas">
+   <button type="button" id="b-push" class="b-push">🔔 Avisos</button>
+   <button type="button" id="b-tel" class="b-push">📞 Teléfonos</button>
+   <button type="button" id="b-refrescar" class="b-push b-refrescar" aria-label="Actualizar la app" title="Actualizar la app">🔄 Actualizar</button>
+  </div>
+  <div id="push-msg" class="sync"></div>
+  <button id="instalar" type="button"><span aria-hidden="true" style="font-size:20px">📲</span><span>Instalar la app en el móvil<small>Para tenerla con su icono, como una app más</small></span></button>
  </div>
  <svg class="paisaje" viewBox="0 0 1200 110" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
   <path d="M0 70 L120 38 L210 60 L330 22 L450 58 L560 30 L700 62 L820 26 L960 56 L1080 34 L1200 54 V110 H0Z" fill="#7a1725"/>
@@ -376,14 +402,14 @@ dialog h2{margin:0;font-size:22px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 49 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 50 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 49; // súbelo también en version.json en cada actualización
+const VERSION_APP = 50; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -1011,7 +1037,7 @@ function textoAvisos() {
 }
 async function pintarPush() {
  const b = $("b-push"), sub = await suscripcion().catch(() => null), on = !!sub && store.get("push", false);
- b.setAttribute("aria-pressed", on); b.textContent = on ? "🔔 Avisos activados" : "🔔 Avisarme cuando la lista llegue a mi nota";
+ b.setAttribute("aria-pressed", on); b.textContent = on ? "🔔 Avisos activados" : "🔔 Avisos";
  $("push-msg").textContent = on ? `Te avisamos en: ${textoAvisos()} (según tus filtros).` : "";
 }
 async function enviarSub(sub) {
