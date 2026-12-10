@@ -355,7 +355,7 @@ dialog h2{margin:0;font-size:22px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 40 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 41 (10 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
@@ -420,7 +420,10 @@ async function cargar() {
  }
  try {
   const d0 = new Date(); d0.setMonth(d0.getMonth() - 2); const desde = d0.toISOString().slice(0, 10);
-  const cs = await rpc("bolsa_sms_contratos", { p_categoria: S.cat, p_desde: desde });
+  let cs = await rpc("bolsa_sms_contratos", { p_categoria: S.cat, p_desde: desde });
+  // Bolsas con pocos contratos (p. ej. Enfermería del Trabajo): se enseñan todos los que hay desde 2025
+  S.mesesDia = 2;
+  if (cs.length < 30) { cs = await rpc("bolsa_sms_contratos", { p_categoria: S.cat, p_desde: "2025-01-01" }); S.mesesDia = 0; }
   S.contratos = cs.map((c) => ({ ...c, ambitoN: AMB_COD[c.ambito] || c.ambito, areasN: c.areas.map((n) => "Área " + ROM[n]) }));
   store.set("contratos:" + S.cat, S.contratos);
  } catch { S.contratos = store.get("contratos:" + S.cat, []); }
@@ -595,7 +598,8 @@ function sparkline(serie, mis, palabra = "contratos") {
 function pintarDia() {
  const mis = misPuntos();
  // Del día de hoy hacia atrás, hasta 2 meses
- const hoy = new Date().toLocaleDateString("sv-SE"), lim = new Date(); lim.setMonth(lim.getMonth() - 2);
+ const hoy = new Date().toLocaleDateString("sv-SE"), lim = new Date(); if (S.mesesDia === 0) lim.setFullYear(2025, 0, 1); else lim.setMonth(lim.getMonth() - 2);
+ const rangoTxt = S.mesesDia === 0 ? "desde enero de 2025" : "en los últimos 2 meses";
  const limTxt = lim.toLocaleDateString("sv-SE");
  const conDatos = [...new Set(S.contratos.map((c) => c.fecha))].filter((f) => f >= limTxt && f <= hoy);
  const conAvisos = S.avisos.filter((a) => !a.oficial).map((a) => a.dia).filter((f) => f >= limTxt && f <= hoy);
@@ -679,7 +683,7 @@ function pintarDia() {
    $("lista").innerHTML = (acept.length ? bloques : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada" : "Nadie contó llamadas ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
      + (rech.length ? `<li><details class="rech"><summary>Rechazados (${rech.length})</summary><p class="nota-av">Llamadas que la persona rechazó: el contrato pasó a la siguiente de la lista.</p><ul class="lista">${rech.map((a) => tarjetaAv(a)).join("")}</ul></details></li>` : "");
  } else
- $("lista").innerHTML = filas.length ? bloquesArea(filas, (c) => c.areas.length === 1 ? c.areas[0] : "varias", tarjetaOf, (c) => c.dif == null ? null : c.dif >= 0, ["contrato", "contratos", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"]) : `<li class="vacio">${S.dia === hoy && !conDatos.includes(hoy) ? "El PDF oficial de hoy todavía no está publicado; suele salir a mediodía." : S.contratos.length ? "No hay contratos ese día con estos filtros." : "No hay contratos de esta bolsa en los últimos 2 meses."}</li>`;
+ $("lista").innerHTML = filas.length ? bloquesArea(filas, (c) => c.areas.length === 1 ? c.areas[0] : "varias", tarjetaOf, (c) => c.dif == null ? null : c.dif >= 0, ["contrato", "contratos", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"]) : `<li class="vacio">${S.dia === hoy && !conDatos.includes(hoy) ? "El PDF oficial de hoy todavía no está publicado; suele salir a mediodía." : S.contratos.length ? "No hay contratos ese día con estos filtros." : `No hay contratos de esta bolsa ${rangoTxt}.`}</li>`;
  function tarjetaOf(c, sinArea = false) {
   const titulo = sinArea ? esc(c.ambitoN) : c.areas.length > 1 ? `Áreas ${c.areas.map((n) => ROM[n]).join(", ")}` : `Área ${ROM[c.areas[0]]} · ${AREAS[c.areas[0]] || ""}`;
   const est = c.dif == null ? `<span class="estado neutro">${fmt(c.puntos)} pts</span>`
@@ -696,7 +700,7 @@ function pintarDia() {
   $("estado").textContent = "Extraoficiales: mensajes del grupo de Telegram de llamamientos de Enfermería, sin datos personales.";
   return;
  }
- if (!conDatos.includes(S.dia)) { $("resumen").innerHTML = `<p>${S.dia === hoy ? "El PDF oficial de hoy aún no está publicado." : "Sin contratos oficiales ese día."}${acept.length ? ` En la pestaña <strong>Extraoficiales</strong> hay ${acept.length} ${acept.length === 1 ? "llamada contada" : "llamadas contadas"} en el grupo.` : " Elige otro día de los últimos 2 meses."}</p>`; $("estado").textContent = ""; return; }
+ if (!conDatos.includes(S.dia)) { $("resumen").innerHTML = `<p>${S.dia === hoy ? "El PDF oficial de hoy aún no está publicado." : "Sin contratos oficiales ese día."}${acept.length ? ` En la pestaña <strong>Extraoficiales</strong> hay ${acept.length} ${acept.length === 1 ? "llamada contada" : "llamadas contadas"} en el grupo.` : ` Elige otro día con contratos (${S.mesesDia === 0 ? "esta bolsa tiene pocos y se enseñan todos desde enero de 2025" : "últimos 2 meses"}).`}</p>`; $("estado").textContent = ""; return; }
  const toca = filas.filter((c) => c.dif != null && c.dif >= 0).length;
  $("resumen").innerHTML = `<span class="big">${filas.length}</span><p>${filas.length === 1 ? "contrato asignado" : "contratos asignados"} de ${esc(catTxt)} el ${fecha(S.dia)}, con la menor puntuación de cada uno.${mis != null ? ` Con <strong>${fmt(mis)}</strong> puntos te habría tocado ${toca === 0 ? "ninguno" : toca === 1 ? "uno" : toca}.` : " Escribe tus puntos arriba para compararlos."} La línea verde de cada gráfica es tu nota.</p>`;
  $("estado").textContent = `Contratos diarios: PDF publicados por SATSE Región de Murcia (último, ${fecha(conDatos.sort().at(-1))}).`;
