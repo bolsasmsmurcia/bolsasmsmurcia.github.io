@@ -72,6 +72,7 @@ function parsePlantilla(t: string) {
     categoria: vC ? categoriaDe(vC) : null,
     duracion: vD || null, hora_llamada: vH?.match(/\d{1,2}[:.h]\d{2}/)?.[0]?.replace(/[.h]/, ":") ?? null,
     aceptado: vR ? (/rechaz|no acept|renunc|\bno\b/.test(vR) ? false : /acept|\bsi\b/.test(vR) ? true : null) : null,
+    discapacidad: /discapacid|minusval|turno (de )?disc/.test(t) ? true : null,
   };
 }
 
@@ -114,7 +115,7 @@ function parse(texto: string) {
   else if (/\btcae\b|auxiliar de enfermeria|celador|administrativ|tes\b|fisio/.test(t)) categoria = "otra";
 
   if (!areas.size && !ambito) return null;
-  return { puntos, areas: areas.size ? [...areas] : null, ambito, tipo, categoria };
+  return { puntos, areas: areas.size ? [...areas] : null, ambito, tipo, categoria, discapacidad: /discapacid|minusval|turno (de )?disc/.test(t) ? true : null };
 }
 
 Deno.serve(async (req) => {

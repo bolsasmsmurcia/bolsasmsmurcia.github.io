@@ -278,6 +278,7 @@ dialog h2{margin:0;font-size:22px}
    <div class="dos"><label class="campo">Puntos<input id="ll-pts" inputmode="decimal" autocomplete="off" placeholder="49,250"></label>
     <label class="campo">Día<input id="ll-dia" type="date"></label></div>
    <label class="check"><input type="checkbox" id="ll-aprox"> Son aproximados («y pico»)</label>
+   <label class="check"><input type="checkbox" id="ll-disc"> Llamada por el turno de discapacidad</label>
    <div class="dos"><label class="campo">Área<select id="ll-area"><option value="">Elige…</option></select></label>
     <label class="campo">Ámbito<select id="ll-amb"><option value="">Elige…</option><option value="AP">AP · Primaria</option><option value="AE">AE · Hospital</option><option value="SUAP">SUAP</option><option value="RA">RA · Resto Adm.</option><option value="SM">Salud Mental</option></select></label></div>
    <label class="campo">Duración del contrato<input id="ll-dur" autocomplete="off" placeholder="9 al 10, baja, 1/12 al 31/12…"></label>
@@ -478,7 +479,7 @@ function cruzar() {
   a.oficial = null;
   if (a.aceptado === false || !a.areas?.length || !a.ambito) continue;
   const entero = a.aproximado || Number.isInteger(+a.puntos);
-  const c = S.contratos.find((c) => !c.grupo && c.ambito === a.ambito && c.areas.some((n) => a.areas.includes(n)) && dias(c.fecha, a.dia) <= 1
+  const c = S.contratos.find((c) => !c.grupo && c.ambito === a.ambito && (a.discapacidad == null || !!c.discapacidad === a.discapacidad) && c.areas.some((n) => a.areas.includes(n)) && dias(c.fecha, a.dia) <= 1
     && (entero ? Math.floor(c.puntos) === Math.floor(a.puntos) : Math.abs(c.puntos - a.puntos) < 0.002));
   if (c) { a.oficial = c; c.grupo = a; }
  }
@@ -601,7 +602,7 @@ function pintarDia() {
    const est = a.aceptado === false ? `<span class="estado neutro">Rechazado</span>` : a.dif == null ? `<span class="estado neutro">${ptsTxt(a)} pts</span>`
      : a.dif >= 0 ? `<span class="estado dentro">Te habría tocado</span>` : `<span class="estado fuera">Faltan ${fmt(-a.dif, 2)}</span>`;
    const hora = a.hora_llamada || new Date(a.enviado_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-   return `<li class="item"><div><h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${esc(a.tipo ? (TIPOS[a.tipo] || a.tipo) : a.origen === "app" ? "Llamada añadida en la app" : "Llamada contada en el grupo")}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}</div></div>${est}
+   return `<li class="item"><div><h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${esc(a.tipo ? (TIPOS[a.tipo] || a.tipo) : a.origen === "app" ? "Llamada añadida en la app" : "Llamada contada en el grupo")}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}${a.discapacidad ? " · turno discapacidad" : ""}</div></div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
     <div class="datos"><span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span></div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
  };
@@ -776,6 +777,7 @@ function parsePlantilla(t) {
     categoria: vC ? categoriaDe(vC) : null,
     duracion: vD || null, hora_llamada: vH?.match(/\d{1,2}[:.h]\d{2}/)?.[0]?.replace(/[.h]/, ":") ?? null,
     aceptado: vR ? (/rechaz|no acept|renunc|\bno\b/.test(vR) ? false : /acept|\bsi\b/.test(vR) ? true : null) : null,
+    discapacidad: /discapacid|minusval|turno (de )?disc/.test(t) ? true : null,
   };
 }
 
@@ -915,7 +917,7 @@ function abrirLlamada() {
   const d7 = new Date(); d7.setDate(d7.getDate() - 7); $("ll-dia").min = d7.toLocaleDateString("sv-SE"); $("ll-dia").max = $("ll-dia").value;
   $("ll-hora").value = ahora.toTimeString().slice(0, 5);
   for (const id of ["ll-pts", "ll-dur", "ll-texto", "ll-area", "ll-amb"]) $(id).value = "";
-  $("ll-aprox").checked = false; $("ll-res").value = "1"; msg("ll-msg", ""); msg("ll-pegado", "");
+  $("ll-aprox").checked = false; $("ll-disc").checked = false; $("ll-res").value = "1"; msg("ll-msg", ""); msg("ll-pegado", "");
  }
  try { $("dlg-ll").showModal(); } catch { $("dlg-ll").setAttribute("open", ""); }
 }
@@ -934,6 +936,7 @@ $("ll-texto").addEventListener("input", () => {
  if (r.hora_llamada) $("ll-hora").value = r.hora_llamada.padStart(5, "0");
  if (r.aceptado != null) $("ll-res").value = r.aceptado ? "1" : "0";
  if (r.categoria && r.categoria !== "otra") $("ll-cat").value = r.categoria;
+ if (r.discapacidad) $("ll-disc").checked = true;
  msg("ll-pegado", "✓ Datos copiados abajo. Revísalos antes de añadir.", true);
 });
 $("f-ll").addEventListener("submit", async (e) => {
@@ -945,7 +948,7 @@ $("f-ll").addEventListener("submit", async (e) => {
  $("ll-enviar").disabled = true; msg("ll-msg", "");
  const { error } = await sb.rpc("bolsa_sms_anadir_llamada", { p_categoria: $("ll-cat").value, p_puntos: pts, p_aproximado: $("ll-aprox").checked,
   p_area: +$("ll-area").value, p_ambito: $("ll-amb").value, p_duracion: $("ll-dur").value.trim() || null, p_hora: $("ll-hora").value || null,
-  p_aceptado: $("ll-res").value === "1", p_dia: $("ll-dia").value || null });
+  p_aceptado: $("ll-res").value === "1", p_dia: $("ll-dia").value || null, p_discapacidad: $("ll-disc").checked });
  $("ll-enviar").disabled = false;
  if (error) return msg("ll-msg", /^[A-ZÁÉÍÓÚ]/.test(error.message || "") && !/[a-z]+_[a-z]+/.test(error.message) ? error.message : "No se ha podido añadir. Inténtalo de nuevo.");
  cerrarLlamada();
