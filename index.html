@@ -435,14 +435,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 59 (11 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 60 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 59; // súbelo también en version.json en cada actualización
+const VERSION_APP = 60; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -475,7 +475,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 // Puntos por bolsa: { "Enfermería": "112,5", ... } (texto tal como lo escribe la persona)
 const ptsIni = store.get("pts", null) ?? (store.get("mis", "") ? { [CATS[0][0]]: store.get("mis", "") } : {});
-let S = { turno: store.get("turno", ""), margen: store.get("margen", 5), cat: store.get("cat", CATS[0][0]), pts: ptsIni, noms: store.get("noms", ["nombramientos temporales"]), tipos: store.get("tipos", []), vista: store.get("vista", "posicion"), sub: store.get("sub", "oficial"), dia: "", contratos: [], avisos: [],
+let S = { diaCerca: "", turno: store.get("turno", ""), margen: store.get("margen", 5), cat: store.get("cat", CATS[0][0]), pts: ptsIni, noms: store.get("noms", ["nombramientos temporales"]), tipos: store.get("tipos", []), vista: store.get("vista", "posicion"), sub: store.get("sub", "oficial"), dia: "", contratos: [], avisos: [],
           areas: store.get("areas", []), ambs: store.get("ambs", []), orden: store.get("orden", "cerca"), filas: [] };
 Object.defineProperty(S, "mis", { get() { return S.pts[S.cat] ?? ""; } });
 
@@ -772,13 +772,18 @@ function pintarDia() {
  $("avisos").hidden = !grupo && !cerca;
  const catTxtC = CATS.find((c) => c[0] === S.cat)?.[1] || S.cat;
  if (cerca) {
-  const lista = cercaLista();
+  // Fila de días igual que en Oficiales y Extraoficiales: «Todos» (14 días) o un día concreto
+  const todos = cercaLista(), diasC = [...new Set(todos.map((x) => x.dia))].sort().reverse();
+  if (S.diaCerca !== "todos" && !diasC.includes(S.diaCerca)) S.diaCerca = diasC[0] || "todos";
+  $("dias").hidden = mis == null || !todos.length;
+  chips($("dias"), "Día", [...diasC.map((f) => [f, diaCorto(f)]), ["todos", "Últimos 14 días"]], S.diaCerca, false, (v) => { S.diaCerca = v; pintar(); });
+  const lista = S.diaCerca === "todos" ? todos : todos.filter((x) => x.dia === S.diaCerca);
   $("cuenta").textContent = `${lista.length} ${lista.length === 1 ? "resultado" : "resultados"}`;
   $("avisos").innerHTML = `<label class="margen">Margen <select id="margen">${[2, 5, 10, 20].map((m) => `<option value="${m}"${S.margen === m ? " selected" : ""}>± ${m} puntos</option>`).join("")}</select></label><details class="info-av"><summary>ℹ️ ¿Qué es esto?</summary><p class="nota-av">Contratos oficiales y llamadas del grupo de los <strong>últimos 14 días</strong> que fueron a gente con una nota parecida a la tuya. Son los que están más a punto de llegarte. Se aplican tus filtros de área y ámbito.</p></details>`;
   $("margen").onchange = (e) => { S.margen = +e.target.value; store.set("margen", S.margen); pintar(); };
   $("lista").innerHTML = mis == null ? `<li class="vacio">Escribe tus puntos arriba para ver lo que está cerca de tu nota.</li>`
    : lista.length ? unDiaPorCabecera(bloquesArea(lista, (x) => x.av ? (x.o.areas?.length === 1 ? x.o.areas[0] : x.o.areas?.length ? "varias" : "sin") : (x.o.areas.length === 1 ? x.o.areas[0] : "varias"),
-     (x, sinArea) => `<li class="cuando">${esc(diaCorto(x.dia))}</li>` + (x.av ? tarjetaAv({ ...x.o, dif: mis - x.o.puntos, enCerca: true }, sinArea) : tarjetaOf({ ...x.o, dif: mis - x.o.puntos }, sinArea)),
+     (x, sinArea) => (S.diaCerca === "todos" ? `<li class="cuando">${esc(diaCorto(x.dia))}</li>` : "") + (x.av ? tarjetaAv({ ...x.o, dif: mis - x.o.puntos, enCerca: true }, sinArea) : tarjetaOf({ ...x.o, dif: mis - x.o.puntos }, sinArea)),
      (x) => x.o.puntos <= mis, ["resultado", "resultados", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"]))
    : `<li class="vacio">No hay contratos a ± ${S.margen} puntos de tu nota en los últimos 14 días${S.areas.length || S.ambs.length ? " con estos filtros" : ""}. Prueba con un margen mayor.</li>`;
   const dentro = lista.filter((x) => x.o.puntos <= mis).length;
