@@ -294,7 +294,7 @@ ul.lista{gap:8px}
   <div id="v-fuera">
    <div class="tabs" role="tablist"><button type="button" class="chip" data-modo="entrar" aria-pressed="true">Entrar</button><button type="button" class="chip" data-modo="registro" aria-pressed="false">Crear cuenta</button></div>
    <p class="nota" id="dlg-nota">Guarda tus puntos de cada bolsa (general y especialidades) y los tendrás en cualquier móvil u ordenador.</p>
-   <label class="campo">Correo<input id="email" type="email" autocomplete="email" required></label>
+   <label class="campo">Correo<input id="email" type="email" autocomplete="username email" required></label>
    <label class="campo" id="c-pass">Contraseña<input id="pass" type="password" autocomplete="current-password" minlength="8" required></label>
    <p class="msg" id="dlg-msg" role="alert"></p>
    <div class="acciones"><button type="submit" class="b-prim" id="b-enviar">Entrar</button><button type="button" class="b-link" id="b-olvido">He olvidado la contraseña</button></div>
@@ -435,14 +435,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 54 (11 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 55 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 54; // súbelo también en version.json en cada actualización
+const VERSION_APP = 55; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -873,7 +873,20 @@ function pintar() {
 }
 
 // ---------- Cuenta (Supabase Auth) ----------
-const sb = window.supabase ? window.supabase.createClient(API.replace("/rest/v1/rpc/", ""), KEY) : null;
+// La sesión se guarda en dos sitios (localStorage e IndexedDB): si el móvil borra uno, se recupera del otro
+// y nadie tiene que volver a entrar. Solo «Salir» o «Borrar mi cuenta» la quitan de los dos.
+const idb = (() => {
+ let db; const abrir = () => db ||= new Promise((ok, ko) => { const r = indexedDB.open("bolsa-sms", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+ const tx = async (modo, f) => { const d = await abrir(); return new Promise((ok, ko) => { const t = d.transaction("kv", modo); const r = f(t.objectStore("kv")); t.oncomplete = () => ok(r?.result); t.onerror = () => ko(t.error); }); };
+ return { get: (k) => tx("readonly", (o) => o.get(k)).catch(() => null), set: (k, v) => tx("readwrite", (o) => o.put(v, k)).catch(() => {}), del: (k) => tx("readwrite", (o) => o.delete(k)).catch(() => {}) };
+})();
+const almacenSesion = {
+ async getItem(k) { let v = null; try { v = localStorage.getItem(k); } catch {} if (v == null) { v = await idb.get(k); if (v != null) try { localStorage.setItem(k, v); } catch {} } return v ?? null; },
+ async setItem(k, v) { try { localStorage.setItem(k, v); } catch {} await idb.set(k, v); },
+ async removeItem(k) { try { localStorage.removeItem(k); } catch {} await idb.del(k); },
+};
+try { navigator.storage?.persist?.(); } catch {}
+const sb = window.supabase ? window.supabase.createClient(API.replace("/rest/v1/rpc/", ""), KEY, { auth: { storage: almacenSesion, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 let usuario = null, tGuardar;
 const msg = (id, t, ok) => { const el = $(id); el.textContent = t || ""; el.classList.toggle("ok", !!ok); };
 const ERR = { "Invalid login credentials": "Correo o contraseña incorrectos.", "User already registered": "Ya existe una cuenta con ese correo. Entra con tu contraseña.",
@@ -1260,7 +1273,7 @@ if (sb) {
   if (error) return msg("dlg-msg3", errTxt(error));
   $("dlg").dataset.recup = ""; msg("dlg-msg2", "Contraseña cambiada.", true); vista();
  };
- $("b-salir").onclick = async () => { await sb.auth.signOut(); cerrar(); };
+ $("b-salir").onclick = async () => { await sb.auth.signOut({ scope: "local" }); cerrar(); };
  $("b-borrar").onclick = async () => {
   if ($("b-borrar").dataset.ok !== "1") { $("b-borrar").dataset.ok = "1"; $("b-borrar").textContent = "Pulsa otra vez para confirmar"; return; }
   const { error } = await sb.rpc("bolsa_sms_borrar_mis_datos");

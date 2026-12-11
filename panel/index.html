@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac2);outline-of
 </head>
 <body>
 <main>
-<header><h1>Panel de la app</h1><div><button id="b-act" hidden>🔄 Actualizar</button> <button id="b-salir" hidden>Salir</button></div></header>
+<header><h1>Panel de la app</h1><div><button id="b-act" hidden>🔄 Actualizar</button></div></header>
 
 <section id="login" class="card" hidden>
  <h2>Entra con tu cuenta de la app</h2>
@@ -196,7 +196,7 @@ async function cargar() {
   : "<tr><td>Aún no hay datos: se cuenta desde la versión 42</td><td></td></tr>";
 }
 function ver(dentro) {
- $("login").hidden = dentro; $("panel").hidden = !dentro; $("b-act").hidden = !dentro; $("b-salir").hidden = !dentro;
+ $("login").hidden = dentro; $("panel").hidden = !dentro; $("b-act").hidden = !dentro;
 }
 
 $("f-login").addEventListener("submit", async (e) => {
@@ -206,7 +206,6 @@ $("f-login").addEventListener("submit", async (e) => {
  ver(true); cargar();
 });
 $("b-act").addEventListener("click", cargar);
-$("b-salir").addEventListener("click", async () => { await sb.auth.signOut(); ver(false); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("panel").hidden) cargar(); });
 
 sb.auth.getSession().then(({ data }) => { if (data.session) { ver(true); cargar(); } else ver(false); });
