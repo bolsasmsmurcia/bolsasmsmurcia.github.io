@@ -435,14 +435,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 57 (11 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 58 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 57; // súbelo también en version.json en cada actualización
+const VERSION_APP = 58; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -759,10 +759,11 @@ function pintarDia() {
    const est = a.aceptado === false ? `<span class="estado neutro">Rechazado</span>` : a.dif == null ? `<span class="estado neutro">${ptsTxt(a)} pts</span>`
      : a.dif >= 0 ? `<span class="estado dentro">Te habría tocado</span>` : `<span class="estado fuera">Faltan ${fmt(-a.dif, 2)}</span>`;
    const hora = a.hora_llamada || new Date(a.enviado_at).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-   const etiq = esc(a.tipo ? (TIPOS[a.tipo] || a.tipo) : a.origen === "app" ? "Llamada añadida en la app" : "Llamada contada en el grupo");
+   const etiq = [a.enCerca ? "Extraoficial" : "", a.tipo ? (TIPOS[a.tipo] || a.tipo) : ""].filter(Boolean).join(" · ");
+   const sub = (partes) => { const t = partes.filter(Boolean).join(" · "); return t ? `<div class="sub">${t}</div>` : ""; };
    // Dentro del desplegable de un área, el área ya se sabe: el título pasa a ser el ámbito
-   const cab = sinArea ? `<h3>${esc(a.ambitoN || "Ámbito sin indicar")}</h3><div class="sub"><strong>${etiq}</strong>${a.discapacidad ? " · turno discapacidad" : ""}</div>`
-    : `<h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${etiq}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}${a.discapacidad ? " · turno discapacidad" : ""}</div>`;
+   const cab = sinArea ? `<h3>${esc(a.ambitoN || "Ámbito sin indicar")}</h3>${sub([etiq && `<strong>${esc(etiq)}</strong>`, a.discapacidad && "turno discapacidad"])}`
+    : `<h3>${esc(tituloAv(a))}</h3>${sub([etiq && `<strong>${esc(etiq)}</strong>`, a.ambitoN && esc(a.ambitoN), a.discapacidad && "turno discapacidad"])}`;
    return `<li class="item"><div>${cab}</div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
     <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span><strong>${ptsTxt(a)}</strong> pts</span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
@@ -777,7 +778,7 @@ function pintarDia() {
   $("margen").onchange = (e) => { S.margen = +e.target.value; store.set("margen", S.margen); pintar(); };
   $("lista").innerHTML = mis == null ? `<li class="vacio">Escribe tus puntos arriba para ver lo que está cerca de tu nota.</li>`
    : lista.length ? unDiaPorCabecera(bloquesArea(lista, (x) => x.av ? (x.o.areas?.length === 1 ? x.o.areas[0] : x.o.areas?.length ? "varias" : "sin") : (x.o.areas.length === 1 ? x.o.areas[0] : "varias"),
-     (x, sinArea) => `<li class="cuando">${esc(diaCorto(x.dia))}</li>` + (x.av ? tarjetaAv({ ...x.o, dif: mis - x.o.puntos }, sinArea) : tarjetaOf({ ...x.o, dif: mis - x.o.puntos }, sinArea)),
+     (x, sinArea) => `<li class="cuando">${esc(diaCorto(x.dia))}</li>` + (x.av ? tarjetaAv({ ...x.o, dif: mis - x.o.puntos, enCerca: true }, sinArea) : tarjetaOf({ ...x.o, dif: mis - x.o.puntos }, sinArea)),
      (x) => x.o.puntos <= mis, ["resultado", "resultados", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"]))
    : `<li class="vacio">No hay contratos a ± ${S.margen} puntos de tu nota en los últimos 14 días${S.areas.length || S.ambs.length ? " con estos filtros" : ""}. Prueba con un margen mayor.</li>`;
   const dentro = lista.filter((x) => x.o.puntos <= mis).length;
@@ -803,7 +804,7 @@ function pintarDia() {
   const periodo = periodoTxt(c.fecha_inicio, c.fecha_fin);
   return `<li class="item"><div><h3>${titulo}</h3><div class="sub"><strong>${esc(TIPOS[c.tipo] || c.tipo)}</strong>${sinArea ? "" : " · " + esc(c.ambitoN)}${c.discapacidad ? " · turno discapacidad" : ""}${c.observaciones ? " · " + esc(c.observaciones) : ""}</div></div>${est}
    ${sparkline(series[clave(c)] || [], mis)}
-   <div class="datos"><span><strong>${fmt(c.puntos)}</strong> pts</span><span>${periodo}</span>${resumenSerie(series[clave(c)] || [])}${c.grupo ? `<span class="confirm">✓ También contado en el grupo${c.grupo.hora_llamada ? ` (llamada a las ${esc(c.grupo.hora_llamada)})` : ""}</span>` : ""}</div></li>`;
+   <div class="datos"><span><strong>${fmt(c.puntos)}</strong> pts</span><span>${periodo}</span>${resumenSerie(series[clave(c)] || [])}${c.grupo ? `<span class="confirm">✓ Confirma lo que se contó en Telegram${c.grupo.hora_llamada ? ` (llamaron a las ${esc(c.grupo.hora_llamada)})` : ""}</span>` : ""}</div></li>`;
  }
  const catTxt = CATS.find((c) => c[0] === S.cat)?.[1] || S.cat;
  if (grupo) {
