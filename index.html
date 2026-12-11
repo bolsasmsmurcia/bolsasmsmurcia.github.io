@@ -174,7 +174,7 @@ dialog h2{margin:0;font-size:22px}
 #evo-res{margin:0;font-size:15px}
 .b-evo{font-size:14px;padding:4px 0}
 .margen{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;margin-bottom:6px}.margen select{font:inherit;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
-.cuando{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cuando{font-size:13.5px;font-weight:700;color:var(--muted)}
 .info-av{margin:6px 0}.info-av summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--muted);padding:6px 0}.info-av .nota-av{margin-top:4px}
 .g-area{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 12px}
 .g-area>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 2px;min-height:44px}
@@ -435,14 +435,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 55 (11 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 56 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 55; // súbelo también en version.json en cada actualización
+const VERSION_APP = 56; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -466,6 +466,10 @@ const store = { get(k, d) { try { const v = localStorage.getItem("bsms:" + k); r
                 set(k, v) { try { localStorage.setItem("bsms:" + k, JSON.stringify(v)); } catch {} } };
 const fmt = (n, d = 3) => n == null || !isFinite(n) ? "–" : n.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
 const fecha = (s) => s ? new Date(s + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }) : "–";
+// Formato de fechas único en toda la app: «vie, 11 dic» para días y «11 dic» dentro de las tarjetas
+const diaCorto = (f) => f ? new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" }) : "";
+const fechaCorta = (f) => f ? new Date(f + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "";
+const periodoTxt = (ini, fin) => ini && fin ? (ini === fin ? `El ${fechaCorta(ini)}` : `${fechaCorta(ini)} → ${fechaCorta(fin)}`) : fin ? `Hasta el ${fechaCorta(fin)}` : ini ? `Desde el ${fechaCorta(ini)}` : "";
 const dias = (s) => s ? Math.round((Date.now() - new Date(s + "T12:00:00")) / 864e5) : null;
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -684,9 +688,10 @@ function bloquesArea(items, clave, tarjeta, ok, palabras) {
  }).join("");
 }
 
-const resumenSerie = (serie, palabra = "contratos") => { if (serie.length < 2) return ""; const ps = serie.map((c) => +c.puntos);
+const resumenSerie = (serie0, palabra = "contratos") => { const serie = serie0.filter((c) => +c.puntos > 0); if (serie.length < 2) return ""; const ps = serie.map((c) => +c.puntos);
  return `<span class="rs"><strong>${serie.length}</strong> ${palabra} ${S.mesesDia === 0 && palabra === "contratos" ? "desde 2025" : "en 2 meses"} · ${fmt(Math.min(...ps), 1)}–${fmt(Math.max(...ps), 1)} pts</span>`; };
 function sparkline(serie, mis, palabra = "contratos") {
+ serie = serie.filter((c) => +c.puntos > 0);
  if (serie.length < 2) return "";
  const ps = serie.map((c) => +c.puntos), lo = Math.min(...ps, mis ?? Infinity), hi = Math.max(...ps, mis ?? -Infinity), r = hi - lo || 1;
  const t0 = new Date(serie[0].fecha).getTime(), t1 = new Date(serie.at(-1).fecha).getTime(), tr = t1 - t0 || 1;
@@ -713,7 +718,7 @@ function pintarDia() {
  const base = grupo ? conAvisos : conDatos;
  const fechas = [...new Set([hoy, ...base])].sort().reverse();
  if (!fechas.includes(S.dia)) S.dia = base.length ? fechas.find((f) => base.includes(f)) : hoy;
- chips($("dias"), "Día", fechas.map((f) => [f, new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })]), S.dia, false,
+ chips($("dias"), "Día", fechas.map((f) => [f, diaCorto(f)]), S.dia, false,
   (v) => { S.dia = v; pintar(); });
  const pasa = (c) => turnoOk(c.discapacidad) && (!S.tipos.length || S.tipos.includes(c.tipo)) && (!S.areas.length || c.areasN.some((a) => S.areas.includes(a))) && (!S.ambs.length || S.ambs.includes(c.ambitoN));
  const clave = (c) => [c.areas.join(","), c.ambito, c.tipo].join("|");
@@ -742,7 +747,7 @@ function pintarDia() {
  const acept = avs.filter((a) => a.aceptado !== false).map((a) => ({ ...a, dif: mis == null ? null : mis - a.puntos })),
        rech = avs.filter((a) => a.aceptado === false).sort((a, b) => horaLlamada(b).localeCompare(horaLlamada(a)));
  const ptsTxt = (a) => (a.aproximado ? "≈" : "") + Number(a.puntos).toLocaleString("es-ES", { maximumFractionDigits: 3 });
- const periodoAv = (a) => a.fechas ? (a.fechas.inicio && a.fechas.fin ? `Del ${fecha(a.fechas.inicio)} al ${fecha(a.fechas.fin)}` : a.fechas.fin ? `Hasta el ${fecha(a.fechas.fin)}` : `El ${fecha(a.fechas.inicio)}`)
+ const periodoAv = (a) => a.fechas ? (a.fechas.inicio && !a.fechas.fin ? `El ${fechaCorta(a.fechas.inicio)}` : periodoTxt(a.fechas.inicio, a.fechas.fin))
    : a.duracion ? "Contrato: " + a.duracion : "";
  const tituloAv = (a) => a.areas?.length ? (a.areas.length > 1 ? "Áreas " + a.areas.map((n) => ROM[n]).join(", ") : `Área ${ROM[a.areas[0]]} · ${AREAS[a.areas[0]] || ""}`) : "Área sin indicar";
  // Serie de cada área+ámbito con las llamadas del grupo (para la gráfica)
@@ -758,7 +763,7 @@ function pintarDia() {
     : `<h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${etiq}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}${a.discapacidad ? " · turno discapacidad" : ""}</div>`;
    return `<li class="item"><div>${cab}</div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
-    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
+    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span><strong>${ptsTxt(a)}</strong> pts</span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
  };
  document.querySelector(".barra").hidden = false; $("lista").hidden = false;
  $("avisos").hidden = !grupo && !cerca;
@@ -770,7 +775,7 @@ function pintarDia() {
   $("margen").onchange = (e) => { S.margen = +e.target.value; store.set("margen", S.margen); pintar(); };
   $("lista").innerHTML = mis == null ? `<li class="vacio">Escribe tus puntos arriba para ver lo que está cerca de tu nota.</li>`
    : lista.length ? bloquesArea(lista, (x) => x.av ? (x.o.areas?.length === 1 ? x.o.areas[0] : x.o.areas?.length ? "varias" : "sin") : (x.o.areas.length === 1 ? x.o.areas[0] : "varias"),
-     (x, sinArea) => `<li class="cuando">${esc(new Date(x.dia + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }))}${x.av ? " · grupo" : " · oficial"}</li>` + (x.av ? tarjetaAv({ ...x.o, dif: mis - x.o.puntos }, sinArea) : tarjetaOf({ ...x.o, dif: mis - x.o.puntos }, sinArea)),
+     (x, sinArea) => `<li class="cuando">${esc(diaCorto(x.dia))}${x.av ? " · Extraoficial" : " · Oficial"}</li>` + (x.av ? tarjetaAv({ ...x.o, dif: mis - x.o.puntos }, sinArea) : tarjetaOf({ ...x.o, dif: mis - x.o.puntos }, sinArea)),
      (x) => x.o.puntos <= mis, ["resultado", "resultados", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"])
    : `<li class="vacio">No hay contratos a ± ${S.margen} puntos de tu nota en los últimos 14 días${S.areas.length || S.ambs.length ? " con estos filtros" : ""}. Prueba con un margen mayor.</li>`;
   const dentro = lista.filter((x) => x.o.puntos <= mis).length;
@@ -788,13 +793,12 @@ function pintarDia() {
    $("lista").innerHTML = (sinGrupo ? `<li class="vacio">En el grupo de Telegram nadie ha contado todavía ninguna llamada de ${esc(nombreCat(S.cat))} en los últimos 2 meses. Si te llaman, puedes ser la primera persona en añadirla con «＋ Añadir mi llamada».</li>` : acept.length ? bloques : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada" : "Nadie contó llamadas ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
      + (rech.length ? `<li><details class="rech"><summary>Rechazados (${rech.length})</summary><p class="nota-av">Llamadas que la persona rechazó: el contrato pasó a la siguiente de la lista.</p><ul class="lista">${rech.map((a) => tarjetaAv(a)).join("")}</ul></details></li>` : "");
  } else
- $("lista").innerHTML = filas.length ? bloquesArea(filas, (c) => c.areas.length === 1 ? c.areas[0] : "varias", tarjetaOf, (c) => c.dif == null ? null : c.dif >= 0, ["contrato", "contratos", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"]) : `<li class="vacio">${S.dia === hoy && !conDatos.includes(hoy) ? "El PDF oficial de hoy todavía no está publicado; suele salir a mediodía." : S.contratos.length ? "No hay contratos ese día con estos filtros." : `No hay contratos de esta bolsa ${rangoTxt}.`}</li>`;
+ $("lista").innerHTML = filas.length ? bloquesArea(filas, (c) => c.areas.length === 1 ? c.areas[0] : "varias", tarjetaOf, (c) => c.dif == null || +c.puntos <= 0 ? null : c.dif >= 0, ["contrato", "contratos", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"]) : `<li class="vacio">${S.dia === hoy && !conDatos.includes(hoy) ? "El PDF oficial de hoy todavía no está publicado; suele salir a mediodía." : S.contratos.length ? "No hay contratos ese día con estos filtros." : `No hay contratos de esta bolsa ${rangoTxt}.`}</li>`;
  function tarjetaOf(c, sinArea = false) {
   const titulo = sinArea ? esc(c.ambitoN) : c.areas.length > 1 ? `Áreas ${c.areas.map((n) => ROM[n]).join(", ")}` : `Área ${ROM[c.areas[0]]} · ${AREAS[c.areas[0]] || ""}`;
-  const est = c.dif == null ? `<span class="estado neutro">${fmt(c.puntos)} pts</span>`
+  const est = +c.puntos <= 0 ? `<span class="estado neutro">Sin puntuación</span>` : c.dif == null ? `<span class="estado neutro">${fmt(c.puntos)} pts</span>`
    : c.dif >= 0 ? `<span class="estado dentro">Te habría tocado</span>` : `<span class="estado fuera">Faltan ${fmt(-c.dif, 2)}</span>`;
-  const fc = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
-  const periodo = c.fecha_fin ? (c.fecha_fin === c.fecha_inicio ? `El ${fc(c.fecha_inicio)}` : `${fc(c.fecha_inicio)} → ${fc(c.fecha_fin)}`) : `Desde el ${fc(c.fecha_inicio)}`;
+  const periodo = periodoTxt(c.fecha_inicio, c.fecha_fin);
   return `<li class="item"><div><h3>${titulo}</h3><div class="sub"><strong>${esc(TIPOS[c.tipo] || c.tipo)}</strong>${sinArea ? "" : " · " + esc(c.ambitoN)}${c.discapacidad ? " · turno discapacidad" : ""}${c.observaciones ? " · " + esc(c.observaciones) : ""}</div></div>${est}
    ${sparkline(series[clave(c)] || [], mis)}
    <div class="datos"><span><strong>${fmt(c.puntos)}</strong> pts</span><span>${periodo}</span>${resumenSerie(series[clave(c)] || [])}${c.grupo ? `<span class="confirm">✓ También contado en el grupo${c.grupo.hora_llamada ? ` (llamada a las ${esc(c.grupo.hora_llamada)})` : ""}</span>` : ""}</div></li>`;
@@ -802,14 +806,14 @@ function pintarDia() {
  const catTxt = CATS.find((c) => c[0] === S.cat)?.[1] || S.cat;
  if (grupo) {
   const tocaG = acept.filter((a) => mis != null && mis >= a.puntos).length;
-  $("resumen").innerHTML = `<span class="big">${acept.length}</span><p>${acept.length === 1 ? "llamada aceptada" : "llamadas aceptadas"} que la gente contó en el grupo de Telegram el ${fecha(S.dia)}${rech.length ? ` (y ${rech.length} ${rech.length === 1 ? "rechazada" : "rechazadas"})` : ""}.${mis != null && acept.length ? ` Con <strong>${fmt(mis)}</strong> puntos te habría tocado ${tocaG === 0 ? "ninguna" : tocaG === 1 ? "una" : tocaG}.` : ""} Son datos extraoficiales.</p>`;
+  $("resumen").innerHTML = `<span class="big">${acept.length}</span><p>${acept.length === 1 ? "llamada aceptada" : "llamadas aceptadas"} que la gente contó en el grupo de Telegram el ${diaCorto(S.dia)}${rech.length ? ` (y ${rech.length} ${rech.length === 1 ? "rechazada" : "rechazadas"})` : ""}.${mis != null && acept.length ? ` Con <strong>${fmt(mis)}</strong> puntos te habría tocado ${tocaG === 0 ? "ninguna" : tocaG === 1 ? "una" : tocaG}.` : ""} Son datos extraoficiales.</p>`;
   $("estado").textContent = "Extraoficiales: mensajes del grupo de Telegram de llamamientos de Enfermería, sin datos personales.";
   return;
  }
  if (!conDatos.includes(S.dia)) { $("resumen").innerHTML = `<p>${S.dia === hoy ? "El PDF oficial de hoy aún no está publicado." : "Sin contratos oficiales ese día."}${acept.length ? ` En la pestaña <strong>Extraoficiales</strong> hay ${acept.length} ${acept.length === 1 ? "llamada contada" : "llamadas contadas"} en el grupo.` : ` Elige otro día con contratos (${S.mesesDia === 0 ? "esta bolsa tiene pocos y se enseñan todos desde enero de 2025" : "últimos 2 meses"}).`}</p>`; $("estado").textContent = ""; return; }
  const toca = filas.filter((c) => c.dif != null && c.dif >= 0).length;
- $("resumen").innerHTML = `<span class="big">${filas.length}</span><p>${filas.length === 1 ? "contrato asignado" : "contratos asignados"} de ${esc(catTxt)} el ${fecha(S.dia)}, con la menor puntuación de cada uno.${mis != null ? ` Con <strong>${fmt(mis)}</strong> puntos te habría tocado ${toca === 0 ? "ninguno" : toca === 1 ? "uno" : toca}.` : " Escribe tus puntos arriba para compararlos."} La línea verde de cada gráfica es tu nota.</p>`;
- $("estado").textContent = `Contratos diarios: PDF publicados por SATSE Región de Murcia (último, ${fecha(conDatos.sort().at(-1))}).`;
+ $("resumen").innerHTML = `<span class="big">${filas.length}</span><p>${filas.length === 1 ? "contrato asignado" : "contratos asignados"} de ${esc(catTxt)} el ${diaCorto(S.dia)}, con la menor puntuación de cada uno.${mis != null ? ` Con <strong>${fmt(mis)}</strong> puntos te habría tocado ${toca === 0 ? "ninguno" : toca === 1 ? "uno" : toca}.` : " Escribe tus puntos arriba para compararlos."} La línea verde de cada gráfica es tu nota.</p>`;
+ $("estado").textContent = `Contratos diarios: PDF publicados por SATSE Región de Murcia (último, ${diaCorto(conDatos.sort().at(-1))}).`;
 }
 
 function pintar() {
@@ -840,7 +844,7 @@ function pintar() {
  const convTxt = (c) => { const m = c.match(/^(ORD|EXT)[A-Z]*[-\s]*(.*)$/i); let r = (m ? m[2] : c).toLowerCase();
   r = r.replace(/(\d{1,2}) de ([a-z]+) de (\d{4})/, (x, d, mes, y) => MES.includes(mes) ? `${d.padStart(2, "0")}/${String(MES.indexOf(mes) + 1).padStart(2, "0")}/${y}` : x);
   return (m ? (/^ord/i.test(m[1]) ? "Conv. ordinaria · " : "Conv. extraordinaria · ") : "") + r; };
- const fc = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "–";
+ const fc = (d) => d ? fechaCorta(d) : "–";
  const tarjetaPos = (f, sinArea) => {
   const n = num(f.area), recientes = dias(f.fecha_llamamiento);
   const h = (hist[clave(f)] || []).filter((x) => x !== f && x.fecha_llamamiento && x.fecha_llamamiento < (f.fecha_llamamiento || "")).sort((a, b) => b.fecha_llamamiento.localeCompare(a.fecha_llamamiento))[0];
@@ -869,7 +873,7 @@ function pintar() {
   $("resumen").innerHTML = `<span class="big">${dentro.length} de ${filas.length}</span>
    <p>Con <strong>${fmt(mis)}</strong> puntos, la lista ya ha llegado a tu nota en ${dentro.length} ${dentro.length === 1 ? "puesto" : "puestos"} de ${esc(catTxt)} (${esc(nomsTxt())}).${mejor ? ` El más cercano de los que faltan: Área ${ROM[num(mejor.area)] || mejor.area}, ${esc(AMB_CORTO[mejor.ambito] || mejor.ambito)}, a ${fmt(-mejor.dif, 2)} puntos.` : ""}</p>`;
  }
- $("estado").textContent = act ? `Datos del SMS actualizados a ${fecha(act)}.` : "";
+ $("estado").textContent = act ? `Datos del SMS actualizados el ${diaCorto(act)}.` : "";
 }
 
 // ---------- Cuenta (Supabase Auth) ----------
