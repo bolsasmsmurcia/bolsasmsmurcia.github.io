@@ -72,6 +72,7 @@ ul.lista{list-style:none;margin:0;padding:0 0 24px;display:grid;gap:10px}
 .escala.ok i{background:var(--ok)}
 .escala u{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:2px;text-decoration:none}
 .datos{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--muted)}
+.datos .rs{flex-basis:100%;font-size:13px}
 .datos strong{color:var(--ink);font-variant-numeric:tabular-nums}
 .datos .lugar{flex-basis:100%;color:var(--ink)}
 .vacio{padding:28px;text-align:center;color:var(--muted);background:var(--card);border-radius:14px;border:1px dashed var(--line)}
@@ -138,8 +139,8 @@ dialog h2{margin:0;font-size:22px}
 .vista[aria-selected=true]{background:var(--crim2);color:light-dark(#fff,#141011)}
 .dias{flex-wrap:nowrap !important;overflow-x:auto !important;padding-top:12px}
 .dias[hidden]{display:none}.dias b{width:auto !important;flex:none}
-.spark{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
-.spark svg{flex:1;height:34px;min-width:0;overflow:visible}
+.spark{display:flex;align-items:center;min-width:0;padding-left:4px}
+.spark svg{width:100%;height:34px;overflow:visible}
 .spark polyline{fill:none;stroke:var(--crim2);stroke-width:2;vector-effect:non-scaling-stroke}
 .spark line{stroke:var(--ok);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
 .spark circle{fill:var(--crim2)}
@@ -198,7 +199,8 @@ dialog h2{margin:0;font-size:22px}
 .subvista[aria-selected=true]{border-color:var(--crim2);box-shadow:inset 0 -3px 0 var(--crim2)}
 .subvista b{display:inline-block;min-width:20px;margin-left:4px;font-size:12px;background:var(--crim2);color:light-dark(#fff,#141011);border-radius:99px;padding:0 6px}
 #lista[hidden],.barra[hidden]{display:none}
-@media(max-width:600px){.item{grid-template-columns:1fr}.estado{text-align:left;justify-self:start}.fila b{width:auto}}
+.item>div:first-child{grid-column:1/-1}.item{grid-template-columns:auto minmax(0,1fr);align-items:center}.estado{align-self:center}
+@media(max-width:600px){.estado{text-align:left;justify-self:start}.fila b{width:auto}}
 @media(prefers-reduced-motion:no-preference){.escala i{transition:width .5s ease}}
 
 /* Cabecera compacta */
@@ -414,14 +416,14 @@ header .b-refrescar{margin:0}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 52 (11 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 53 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 52; // súbelo también en version.json en cada actualización
+const VERSION_APP = 53; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -663,6 +665,8 @@ function bloquesArea(items, clave, tarjeta, ok, palabras) {
  }).join("");
 }
 
+const resumenSerie = (serie, palabra = "contratos") => { if (serie.length < 2) return ""; const ps = serie.map((c) => +c.puntos);
+ return `<span class="rs"><strong>${serie.length}</strong> ${palabra} ${S.mesesDia === 0 && palabra === "contratos" ? "desde 2025" : "en 2 meses"} · ${fmt(Math.min(...ps), 1)}–${fmt(Math.max(...ps), 1)} pts</span>`; };
 function sparkline(serie, mis, palabra = "contratos") {
  if (serie.length < 2) return "";
  const ps = serie.map((c) => +c.puntos), lo = Math.min(...ps, mis ?? Infinity), hi = Math.max(...ps, mis ?? -Infinity), r = hi - lo || 1;
@@ -672,7 +676,7 @@ function sparkline(serie, mis, palabra = "contratos") {
  const yMis = mis != null ? (30 - (mis - lo) / r * 28 - 1).toFixed(1) : null;
  return `<div class="spark"><svg viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="Evolución de la puntuación asignada">
   ${yMis != null ? `<line x1="0" x2="100" y1="${yMis}" y2="${yMis}"/>` : ""}<polyline points="${serie.map((c) => pt(c).join(",")).join(" ")}"/></svg>
-  <span>${serie.length} ${palabra} · mín ${fmt(Math.min(...ps), 1)} · máx ${fmt(Math.max(...ps), 1)}</span></div>`;
+  </div>`;
 }
 
 function pintarDia() {
@@ -735,7 +739,7 @@ function pintarDia() {
     : `<h3>${esc(tituloAv(a))}</h3><div class="sub"><strong>${etiq}</strong>${a.ambitoN ? " · " + esc(a.ambitoN) : ""}${a.discapacidad ? " · turno discapacidad" : ""}</div>`;
    return `<li class="item"><div>${cab}</div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
-    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span></div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
+    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span>Puntos: <strong>${ptsTxt(a)}</strong></span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
  };
  document.querySelector(".barra").hidden = false; $("lista").hidden = false;
  $("avisos").hidden = !grupo && !cerca;
@@ -770,10 +774,11 @@ function pintarDia() {
   const titulo = sinArea ? esc(c.ambitoN) : c.areas.length > 1 ? `Áreas ${c.areas.map((n) => ROM[n]).join(", ")}` : `Área ${ROM[c.areas[0]]} · ${AREAS[c.areas[0]] || ""}`;
   const est = c.dif == null ? `<span class="estado neutro">${fmt(c.puntos)} pts</span>`
    : c.dif >= 0 ? `<span class="estado dentro">Te habría tocado</span>` : `<span class="estado fuera">Faltan ${fmt(-c.dif, 2)}</span>`;
-  const periodo = c.fecha_fin ? `Del ${fecha(c.fecha_inicio)} al ${fecha(c.fecha_fin)}` : `Desde el ${fecha(c.fecha_inicio)}`;
+  const fc = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  const periodo = c.fecha_fin ? (c.fecha_fin === c.fecha_inicio ? `El ${fc(c.fecha_inicio)}` : `${fc(c.fecha_inicio)} → ${fc(c.fecha_fin)}`) : `Desde el ${fc(c.fecha_inicio)}`;
   return `<li class="item"><div><h3>${titulo}</h3><div class="sub"><strong>${esc(TIPOS[c.tipo] || c.tipo)}</strong>${sinArea ? "" : " · " + esc(c.ambitoN)}${c.discapacidad ? " · turno discapacidad" : ""}${c.observaciones ? " · " + esc(c.observaciones) : ""}</div></div>${est}
    ${sparkline(series[clave(c)] || [], mis)}
-   <div class="datos"><span>Asignado con <strong>${fmt(c.puntos)}</strong> pts</span><span>${periodo}</span>${c.grupo ? `<span class="confirm">✓ También contado en el grupo${c.grupo.hora_llamada ? ` (llamada a las ${esc(c.grupo.hora_llamada)})` : ""}</span>` : ""}</div></li>`;
+   <div class="datos"><span><strong>${fmt(c.puntos)}</strong> pts</span><span>${periodo}</span>${resumenSerie(series[clave(c)] || [])}${c.grupo ? `<span class="confirm">✓ También contado en el grupo${c.grupo.hora_llamada ? ` (llamada a las ${esc(c.grupo.hora_llamada)})` : ""}</span>` : ""}</div></li>`;
  }
  const catTxt = CATS.find((c) => c[0] === S.cat)?.[1] || S.cat;
  if (grupo) {
