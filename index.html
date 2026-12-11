@@ -242,6 +242,14 @@ ul.lista{gap:8px}
 .datos{font-size:13.5px;gap:2px 14px;align-items:center}
 .datos .conv{font-size:12.5px}
 .datos .b-evo{margin-left:auto;font-size:13.5px;padding:2px 0}
+
+/* Resúmenes compactos */
+.resumen .wrap{padding-block:10px!important;flex-wrap:nowrap;align-items:center;gap:12px}
+.big{font-size:24px;padding:4px 12px;min-width:48px;text-align:center;line-height:1.15;flex:none}
+.big small{font-size:15px;font-weight:700;opacity:.8}
+.resumen p{font-size:14.5px;line-height:1.35}
+.resumen p strong{font-weight:700}
+.resumen .ok{color:var(--ok, #2f7d4f);font-weight:700}.resumen .no{color:var(--crim2);font-weight:700}
 </style>
 </head>
 <body>
@@ -435,14 +443,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 60 (11 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 61 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 60; // súbelo también en version.json en cada actualización
+const VERSION_APP = 61; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -787,7 +795,7 @@ function pintarDia() {
      (x) => x.o.puntos <= mis, ["resultado", "resultados", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"]))
    : `<li class="vacio">No hay contratos a ± ${S.margen} puntos de tu nota en los últimos 14 días${S.areas.length || S.ambs.length ? " con estos filtros" : ""}. Prueba con un margen mayor.</li>`;
   const dentro = lista.filter((x) => x.o.puntos <= mis).length;
-  $("resumen").innerHTML = mis == null ? `<p>Escribe tus puntos para ver los contratos cercanos a tu nota.</p>` : `<span class="big">${lista.length}</span><p>${lista.length === 1 ? "contrato o llamada" : "contratos y llamadas"} de ${esc(catTxtC)} a ± ${S.margen} puntos de tus <strong>${fmt(mis)}</strong> en los últimos 14 días. ${dentro} ${dentro === 1 ? "fue" : "fueron"} a alguien con menos puntos que tú.</p>`;
+  $("resumen").innerHTML = mis == null ? `<p>Escribe tus puntos para ver los contratos cercanos a tu nota.</p>` : `<span class="big">${lista.length}</span><p><strong>cerca de tus ${fmt(mis)}</strong> (± ${S.margen})${S.diaCerca === "todos" ? " en 14 días" : ` el ${diaCorto(S.diaCerca)}`}<br><span class="ok">${dentro} ${dentro === 1 ? "te habría tocado" : "te habrían tocado"}</span></p>`;
   $("estado").textContent = "Cerca de mí: PDF diarios de SATSE y llamadas del grupo de Telegram.";
   return;
  }
@@ -814,13 +822,13 @@ function pintarDia() {
  const catTxt = CATS.find((c) => c[0] === S.cat)?.[1] || S.cat;
  if (grupo) {
   const tocaG = acept.filter((a) => mis != null && mis >= a.puntos).length;
-  $("resumen").innerHTML = `<span class="big">${acept.length}</span><p>${acept.length === 1 ? "llamada aceptada" : "llamadas aceptadas"} que la gente contó en el grupo de Telegram el ${diaCorto(S.dia)}${rech.length ? ` (y ${rech.length} ${rech.length === 1 ? "rechazada" : "rechazadas"})` : ""}.${mis != null && acept.length ? ` Con <strong>${fmt(mis)}</strong> puntos te habría tocado ${tocaG === 0 ? "ninguna" : tocaG === 1 ? "una" : tocaG}.` : ""} Son datos extraoficiales.</p>`;
+  $("resumen").innerHTML = `<span class="big">${acept.length}</span><p><strong>${acept.length === 1 ? "llamada" : "llamadas"} el ${diaCorto(S.dia)}</strong>${rech.length ? ` · ${rech.length} ${rech.length === 1 ? "rechazada" : "rechazadas"}` : ""}<br>${mis != null && acept.length ? `<span class="ok">${tocaG === 0 ? "ninguna te habría tocado" : tocaG === 1 ? "1 te habría tocado" : tocaG + " te habrían tocado"}</span> · ` : ""}sin confirmar</p>`;
   $("estado").textContent = "Extraoficiales: mensajes del grupo de Telegram de llamamientos de Enfermería, sin datos personales.";
   return;
  }
- if (!conDatos.includes(S.dia)) { $("resumen").innerHTML = `<p>${S.dia === hoy ? "El PDF oficial de hoy aún no está publicado." : "Sin contratos oficiales ese día."}${acept.length ? ` En la pestaña <strong>Extraoficiales</strong> hay ${acept.length} ${acept.length === 1 ? "llamada contada" : "llamadas contadas"} en el grupo.` : ` Elige otro día con contratos (${S.mesesDia === 0 ? "esta bolsa tiene pocos y se enseñan todos desde enero de 2025" : "últimos 2 meses"}).`}</p>`; $("estado").textContent = ""; return; }
+ if (!conDatos.includes(S.dia)) { $("resumen").innerHTML = `<span class="big">–</span><p><strong>${S.dia === hoy ? "PDF de hoy aún sin publicar" : "Sin contratos ese día"}</strong><br>${acept.length ? `${acept.length} ${acept.length === 1 ? "llamada" : "llamadas"} en Extraoficiales` : S.dia === hoy ? "suele salir a mediodía" : "elige otro día"}</p>`; $("estado").textContent = ""; return; }
  const toca = filas.filter((c) => c.dif != null && c.dif >= 0).length;
- $("resumen").innerHTML = `<span class="big">${filas.length}</span><p>${filas.length === 1 ? "contrato asignado" : "contratos asignados"} de ${esc(catTxt)} el ${diaCorto(S.dia)}, con la menor puntuación de cada uno.${mis != null ? ` Con <strong>${fmt(mis)}</strong> puntos te habría tocado ${toca === 0 ? "ninguno" : toca === 1 ? "uno" : toca}.` : " Escribe tus puntos arriba para compararlos."} La línea verde de cada gráfica es tu nota.</p>`;
+ $("resumen").innerHTML = `<span class="big">${filas.length}</span><p><strong>${filas.length === 1 ? "contrato" : "contratos"} el ${diaCorto(S.dia)}</strong><br>${mis != null ? `<span class="ok">${toca === 0 ? "ninguno te habría tocado" : toca === 1 ? "1 te habría tocado" : toca + " te habrían tocado"}</span> con ${fmt(mis)}` : "escribe tus puntos para compararlos"}</p>`;
  $("estado").textContent = `Contratos diarios: PDF publicados por SATSE Región de Murcia (último, ${diaCorto(conDatos.sort().at(-1))}).`;
 }
 
@@ -878,8 +886,8 @@ function pintar() {
  } else {
   const dentro = filas.filter((f) => f.dif >= 0), fuera = filas.filter((f) => f.dif < 0).sort((a, b) => b.dif - a.dif);
   const mejor = fuera[0];
-  $("resumen").innerHTML = `<span class="big">${dentro.length} de ${filas.length}</span>
-   <p>Con <strong>${fmt(mis)}</strong> puntos, la lista ya ha llegado a tu nota en ${dentro.length} ${dentro.length === 1 ? "puesto" : "puestos"} de ${esc(catTxt)} (${esc(nomsTxt())}).${mejor ? ` El más cercano de los que faltan: Área ${ROM[num(mejor.area)] || mejor.area}, ${esc(AMB_CORTO[mejor.ambito] || mejor.ambito)}, a ${fmt(-mejor.dif, 2)} puntos.` : ""}</p>`;
+  $("resumen").innerHTML = `<span class="big">${dentro.length}<small>/${filas.length}</small></span>
+   <p><strong>${dentro.length === 1 ? "puesto ya llega" : "puestos ya llegan"} a tus ${fmt(mis)}</strong>${mejor ? `<br>Más cerca: Área ${ROM[num(mejor.area)] || mejor.area} · ${esc(AMB_CORTO[mejor.ambito] || mejor.ambito)} · <span class="no">faltan ${fmt(-mejor.dif, 2)}</span>` : ""}</p>`;
  }
  $("estado").textContent = act ? `Datos del SMS actualizados el ${diaCorto(act)}.` : "";
 }
