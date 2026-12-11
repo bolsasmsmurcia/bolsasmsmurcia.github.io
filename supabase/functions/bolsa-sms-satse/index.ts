@@ -16,7 +16,10 @@ const iso = (d?: string) => { if (!d) return ""; const [dd, mm, yy] = d.split(/[
 async function pdfLines(url: string) {
   const r = await fetch(url, { headers: UA });
   if (!r.ok) throw new Error(`HTTP ${r.status} al descargar`);
-  const pdf = await getDocumentProxy(new Uint8Array(await r.arrayBuffer()));
+  return pdfLinesBytes(new Uint8Array(await r.arrayBuffer()));
+}
+async function pdfLinesBytes(bytes: Uint8Array) {
+  const pdf = await getDocumentProxy(bytes);
   const lines: string[] = []; let items = 0;
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
@@ -74,6 +77,19 @@ Deno.serve(async (req) => {
   const u = new URL(req.url);
   const { data: ok } = await sb.rpc("bolsa_sms_token_ok", { p_token: req.headers.get("x-cron-token") ?? "" });
   if (!ok) return new Response("no autorizado", { status: 401 });
+
+  // PDF enviado directamente (por ejemplo, el que publica SATSE en su grupo de Telegram)
+  if (req.method === "POST") {
+    const clave = decodeURIComponent(req.headers.get("x-clave") ?? "").slice(0, 300), nombre = decodeURIComponent(req.headers.get("x-nombre") ?? "");
+    if (!clave) return Response.json({ error: "falta x-clave" }, { status: 400 });
+    const { data: hechos } = await sb.rpc("bolsa_sms_docs_ok");
+    if (((hechos ?? []) as string[]).includes(clave)) return Response.json({ ya: true });
+    const { fecha, filas } = parse((await pdfLinesBytes(new Uint8Array(await req.arrayBuffer()))).lines);
+    if (!filas.length) return Response.json({ ignorado: "no es una tabla de nombramientos" });
+    const f = fecha || fechaDeUrl(nombre);
+    const { data, error } = await sb.rpc("bolsa_sms_guardar_contratos", { p_url: clave, p_fecha: f || null, p_filas: filas, p_error: null });
+    return Response.json({ fecha: f, filas: data, error: error?.message ?? null });
+  }
 
   const debug = u.searchParams.get("debug");
   if (debug) {

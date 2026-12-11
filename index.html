@@ -435,14 +435,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 56 (11 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 57 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 56; // súbelo también en version.json en cada actualización
+const VERSION_APP = 57; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -674,6 +674,8 @@ const horaLlamada = (a) => {
  const h = a.hora_llamada && /^\d{1,2}:\d{2}$/.test(a.hora_llamada) ? a.hora_llamada.padStart(5, "0") : d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", hour12: false });
  return dia + " " + h;
 };
+// La fecha sale una vez por día (encabezado), no encima de cada contrato
+const unDiaPorCabecera = (html) => { let ult = null; return html.replace(/<ul[^>]*>|<li class="cuando">([^<]*)<\/li>/g, (m, d) => { if (d == null) { ult = null; return m; } if (d === ult) return ""; ult = d; return m; }); };
 function bloquesArea(items, clave, tarjeta, ok, palabras) {
  // Con «Llamamiento más reciente» manda el orden de llamada: lista seguida, sin agrupar por área
  if (S.orden === "fecha") return items.map((x) => tarjeta(x, false)).join("");
@@ -774,9 +776,9 @@ function pintarDia() {
   $("avisos").innerHTML = `<label class="margen">Margen <select id="margen">${[2, 5, 10, 20].map((m) => `<option value="${m}"${S.margen === m ? " selected" : ""}>± ${m} puntos</option>`).join("")}</select></label><details class="info-av"><summary>ℹ️ ¿Qué es esto?</summary><p class="nota-av">Contratos oficiales y llamadas del grupo de los <strong>últimos 14 días</strong> que fueron a gente con una nota parecida a la tuya. Son los que están más a punto de llegarte. Se aplican tus filtros de área y ámbito.</p></details>`;
   $("margen").onchange = (e) => { S.margen = +e.target.value; store.set("margen", S.margen); pintar(); };
   $("lista").innerHTML = mis == null ? `<li class="vacio">Escribe tus puntos arriba para ver lo que está cerca de tu nota.</li>`
-   : lista.length ? bloquesArea(lista, (x) => x.av ? (x.o.areas?.length === 1 ? x.o.areas[0] : x.o.areas?.length ? "varias" : "sin") : (x.o.areas.length === 1 ? x.o.areas[0] : "varias"),
-     (x, sinArea) => `<li class="cuando">${esc(diaCorto(x.dia))}${x.av ? " · Extraoficial" : " · Oficial"}</li>` + (x.av ? tarjetaAv({ ...x.o, dif: mis - x.o.puntos }, sinArea) : tarjetaOf({ ...x.o, dif: mis - x.o.puntos }, sinArea)),
-     (x) => x.o.puntos <= mis, ["resultado", "resultados", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"])
+   : lista.length ? unDiaPorCabecera(bloquesArea(lista, (x) => x.av ? (x.o.areas?.length === 1 ? x.o.areas[0] : x.o.areas?.length ? "varias" : "sin") : (x.o.areas.length === 1 ? x.o.areas[0] : "varias"),
+     (x, sinArea) => `<li class="cuando">${esc(diaCorto(x.dia))}</li>` + (x.av ? tarjetaAv({ ...x.o, dif: mis - x.o.puntos }, sinArea) : tarjetaOf({ ...x.o, dif: mis - x.o.puntos }, sinArea)),
+     (x) => x.o.puntos <= mis, ["resultado", "resultados", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"]))
    : `<li class="vacio">No hay contratos a ± ${S.margen} puntos de tu nota en los últimos 14 días${S.areas.length || S.ambs.length ? " con estos filtros" : ""}. Prueba con un margen mayor.</li>`;
   const dentro = lista.filter((x) => x.o.puntos <= mis).length;
   $("resumen").innerHTML = mis == null ? `<p>Escribe tus puntos para ver los contratos cercanos a tu nota.</p>` : `<span class="big">${lista.length}</span><p>${lista.length === 1 ? "contrato o llamada" : "contratos y llamadas"} de ${esc(catTxtC)} a ± ${S.margen} puntos de tus <strong>${fmt(mis)}</strong> en los últimos 14 días. ${dentro} ${dentro === 1 ? "fue" : "fueron"} a alguien con menos puntos que tú.</p>`;

@@ -204,6 +204,27 @@ Deno.serve(async (req) => {
   if (!ok) return new Response("no autorizado", { status: 401 });
   const upd = await req.json().catch(() => null);
   const msg = upd?.message ?? upd?.edited_message ?? upd?.channel_post;
+  // PDF de nombramientos (grupo o canal de SATSE): se carga en cuanto se publica
+  const doc = msg?.document;
+  if (doc && msg.chat?.type !== "private" && (doc.mime_type === "application/pdf" || /\.pdf$/i.test(doc.file_name ?? "")) && TOKEN) {
+    try {
+      const gf = await (await fetch(`https://api.telegram.org/bot${TOKEN}/getFile?file_id=${encodeURIComponent(doc.file_id)}`)).json();
+      const ruta = gf?.result?.file_path;
+      if (ruta && (doc.file_size ?? 0) < 15e6) {
+        const bytes = await (await fetch(`https://api.telegram.org/file/bot${TOKEN}/${ruta}`)).arrayBuffer();
+        const { data: tok } = await sb.rpc("bolsa_sms_cron_token");
+        // La clave no lleva el token del bot: solo chat, mensaje y nombre del archivo
+        const clave = `telegram:${msg.chat?.id}:${msg.message_id}:${(doc.file_name ?? "documento.pdf").slice(0, 120)}`;
+        await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/bolsa-sms-satse`, {
+          method: "POST", body: bytes,
+          headers: { "x-cron-token": String(tok ?? ""), "x-clave": encodeURIComponent(clave), "x-nombre": encodeURIComponent(doc.file_name ?? ""), "Content-Type": "application/pdf" },
+        });
+      }
+    } catch (_) { /* si falla, el PDF entra igualmente por la web de SATSE */ }
+    return new Response("ok");
+  }
+  const { data: soloPdf } = await sb.rpc("bolsa_sms_chats_solo_pdf");
+  if (msg?.chat?.id && String(soloPdf ?? "").split(",").includes(String(msg.chat.id))) return new Response("ok");
   const texto: string = msg?.text ?? msg?.caption ?? "";
   if (!msg || !texto || msg.chat?.type === "private") return new Response("ok");
   const p = parse(texto);
