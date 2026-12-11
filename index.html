@@ -443,14 +443,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 61 (11 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 62 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 61; // súbelo también en version.json en cada actualización
+const VERSION_APP = 62; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -822,7 +822,7 @@ function pintarDia() {
  const catTxt = CATS.find((c) => c[0] === S.cat)?.[1] || S.cat;
  if (grupo) {
   const tocaG = acept.filter((a) => mis != null && mis >= a.puntos).length;
-  $("resumen").innerHTML = `<span class="big">${acept.length}</span><p><strong>${acept.length === 1 ? "llamada" : "llamadas"} el ${diaCorto(S.dia)}</strong>${rech.length ? ` · ${rech.length} ${rech.length === 1 ? "rechazada" : "rechazadas"}` : ""}<br>${mis != null && acept.length ? `<span class="ok">${tocaG === 0 ? "ninguna te habría tocado" : tocaG === 1 ? "1 te habría tocado" : tocaG + " te habrían tocado"}</span> · ` : ""}sin confirmar</p>`;
+  $("resumen").innerHTML = `<span class="big">${acept.length}</span><p><strong>${acept.length === 1 ? "llamada" : "llamadas"} el ${diaCorto(S.dia)}</strong>${rech.length ? ` · ${rech.length} ${rech.length === 1 ? "rechazada" : "rechazadas"}` : ""}${mis != null && acept.length ? `<br><span class="ok">${tocaG === 0 ? "ninguna te habría tocado" : tocaG === 1 ? "1 te habría tocado" : tocaG + " te habrían tocado"}</span>` : ""}</p>`;
   $("estado").textContent = "Extraoficiales: mensajes del grupo de Telegram de llamamientos de Enfermería, sin datos personales.";
   return;
  }
