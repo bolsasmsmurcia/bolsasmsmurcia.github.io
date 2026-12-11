@@ -414,14 +414,14 @@ header .b-refrescar{margin:0}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 51 (10 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 52 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 51; // súbelo también en version.json en cada actualización
+const VERSION_APP = 52; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -431,6 +431,7 @@ const CATS = [
  ["Enfermeros especialistas en salud mental","Enfermería de Salud Mental"],
  ["Enfermería del trabajo","Enfermería del Trabajo"],
  ["Matronas","Matronas"]];
+const nombreCat = (c) => (CATS.find((x) => x[0] === c) || [c, c])[1];
 const AREAS = {1:"Murcia Oeste",2:"Cartagena",3:"Lorca",4:"Noroeste",5:"Altiplano",6:"Vega Media del Segura",7:"Murcia Este",8:"Mar Menor",9:"Vega Alta del Segura"};
 const ROM = ["","I","II","III","IV","V","VI","VII","VIII","IX"];
 const NOM = {"nombramientos temporales":"Temporales","vacantes":"Vacantes","larga duración":"Larga duración","turno de discapacitados":"Discapacidad"};
@@ -683,7 +684,9 @@ function pintarDia() {
  const conDatos = [...new Set(S.contratos.map((c) => c.fecha))].filter((f) => f >= limTxt && f <= hoy);
  const conAvisos = S.avisos.filter((a) => !a.oficial).map((a) => a.dia).filter((f) => f >= limTxt && f <= hoy);
  const grupo = S.sub === "grupo", cerca = S.sub === "cerca";
- $("dias").hidden = cerca;
+ // Extraoficiales sin ninguna llamada de esta bolsa: sin fila de días (solo saldría «hoy»)
+ const sinGrupo = grupo && conAvisos.length === 0;
+ $("dias").hidden = cerca || sinGrupo;
  const base = grupo ? conAvisos : conDatos;
  const fechas = [...new Set([hoy, ...base])].sort().reverse();
  if (!fechas.includes(S.dia)) S.dia = base.length ? fechas.find((f) => base.includes(f)) : hoy;
@@ -759,7 +762,7 @@ function pintarDia() {
    $("avisos").innerHTML = `<button type="button" class="b-anadir" id="b-anadir">＋ Añadir mi llamada</button><details class="info-av"><summary>ℹ️ Sin confirmar · ¿qué es esto?</summary><p class="nota-av">Llamadas que la gente cuenta en el grupo de Telegram o añade aquí y que todavía no salen en el PDF oficial; cuando salen, pasan solas a «Oficiales». «≈» indica puntos aproximados («y pico»).</p></details>${ocultas ? `<p class="nota-av">Hay ${ocultas} ${ocultas === 1 ? "llamada más que no cumple" : "llamadas más que no cumplen"} tus filtros de área o ámbito.</p>` : ""}`;
    const bloques = bloquesArea(acept, (a) => a.areas?.length === 1 ? a.areas[0] : a.areas?.length ? "varias" : "sin", tarjetaAv, (a) => a.dif == null ? null : a.dif >= 0,
     ["llamada", "llamadas", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguna te habría tocado"]);
-   $("lista").innerHTML = (acept.length ? bloques : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada" : "Nadie contó llamadas ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
+   $("lista").innerHTML = (sinGrupo ? `<li class="vacio">En el grupo de Telegram nadie ha contado todavía ninguna llamada de ${esc(nombreCat(S.cat))} en los últimos 2 meses. Si te llaman, puedes ser la primera persona en añadirla con «＋ Añadir mi llamada».</li>` : acept.length ? bloques : `<li class="vacio">${S.dia === hoy ? "Hoy todavía nadie ha contado ninguna llamada" : "Nadie contó llamadas ese día"}${S.areas.length || S.ambs.length ? " con estos filtros" : ""}.</li>`)
      + (rech.length ? `<li><details class="rech"><summary>Rechazados (${rech.length})</summary><p class="nota-av">Llamadas que la persona rechazó: el contrato pasó a la siguiente de la lista.</p><ul class="lista">${rech.map((a) => tarjetaAv(a)).join("")}</ul></details></li>` : "");
  } else
  $("lista").innerHTML = filas.length ? bloquesArea(filas, (c) => c.areas.length === 1 ? c.areas[0] : "varias", tarjetaOf, (c) => c.dif == null ? null : c.dif >= 0, ["contrato", "contratos", (n) => n ? `${n} te ${n === 1 ? "habría" : "habrían"} tocado` : "ninguno te habría tocado"]) : `<li class="vacio">${S.dia === hoy && !conDatos.includes(hoy) ? "El PDF oficial de hoy todavía no está publicado; suele salir a mediodía." : S.contratos.length ? "No hay contratos ese día con estos filtros." : `No hay contratos de esta bolsa ${rangoTxt}.`}</li>`;
