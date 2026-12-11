@@ -223,6 +223,25 @@ header .sync{min-height:0;margin-top:4px;font-size:12px}
 header .b-refrescar{margin:0}
 #instalar{min-height:44px;padding:8px 14px;font-size:15px;margin-top:12px;border-radius:12px}
 #instalar small{display:none}
+
+/* Compacto */
+.vistas{margin-top:12px}.vista{min-height:40px;padding:6px 4px;font-size:13.5px}
+.barra-f{display:flex;align-items:center;gap:10px;margin-top:10px}.b-filtros{min-height:38px;padding:5px 14px;font-size:14px;flex:none}.resumen-f{font-size:13px;line-height:1.3}
+.subvistas{margin-top:10px;gap:6px}.subvista{min-height:38px;padding:6px 6px;font-size:13.5px}.subvista small{display:none}
+.fila.dias{margin-top:8px}
+.barra{padding-block:6px;font-size:13px}.barra select{min-height:36px;padding:5px 10px;font-size:14px}
+.resumen .wrap{padding-block:12px}
+.g-area>summary{padding:10px 2px}.g-area>summary b{font-size:16px}.g-area .lista{gap:8px;padding-bottom:10px}
+ul.lista{gap:8px}
+.item{padding:10px 12px;gap:6px 12px;grid-template-columns:auto minmax(0,1fr)!important;align-items:center}
+.item h3{font-size:16px}.item .sub{font-size:13px}
+.item>div:first-child{grid-column:1/-1!important}
+.estado{justify-self:start!important;text-align:left!important;font-size:13.5px;padding:5px 9px;border-radius:8px;align-self:center}
+.spark{grid-column:auto;padding-left:0}.spark svg{height:30px}
+.escala{grid-column:auto;height:8px;margin-top:0;align-self:center}.escala u{top:-5px;bottom:-5px}
+.datos{font-size:13.5px;gap:2px 14px;align-items:center}
+.datos .conv{font-size:12.5px}
+.datos .b-evo{margin-left:auto;font-size:13.5px;padding:2px 0}
 </style>
 </head>
 <body>
@@ -416,14 +435,14 @@ header .b-refrescar{margin:0}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 53 (11 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 54 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 53; // súbelo también en version.json en cada actualización
+const VERSION_APP = 54; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -817,6 +836,11 @@ function pintar() {
 
  const maxP = Math.max(mis || 0, ...filas.map((f) => f.puntos), 1);
  $("cuenta").textContent = `${filas.length} ${filas.length === 1 ? "puesto" : "puestos"}`;
+ const MES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+ const convTxt = (c) => { const m = c.match(/^(ORD|EXT)[A-Z]*[-\s]*(.*)$/i); let r = (m ? m[2] : c).toLowerCase();
+  r = r.replace(/(\d{1,2}) de ([a-z]+) de (\d{4})/, (x, d, mes, y) => MES.includes(mes) ? `${d.padStart(2, "0")}/${String(MES.indexOf(mes) + 1).padStart(2, "0")}/${y}` : x);
+  return (m ? (/^ord/i.test(m[1]) ? "Conv. ordinaria · " : "Conv. extraordinaria · ") : "") + r; };
+ const fc = (d) => d ? new Date(d + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "–";
  const tarjetaPos = (f, sinArea) => {
   const n = num(f.area), recientes = dias(f.fecha_llamamiento);
   const h = (hist[clave(f)] || []).filter((x) => x !== f && x.fecha_llamamiento && x.fecha_llamamiento < (f.fecha_llamamiento || "")).sort((a, b) => b.fecha_llamamiento.localeCompare(a.fecha_llamamiento))[0];
@@ -827,9 +851,8 @@ function pintar() {
    : `<h3>${n ? `Área ${ROM[n]} · ${AREAS[n]}` : esc(f.area)}</h3><div class="sub">${tipoP ? tipoP + " · " : ""}${esc(f.ambito)}${f.tipo_llamamiento ? " · " + esc(f.tipo_llamamiento) : ""}</div>`;
   return `<li class="item"><div>${cab}</div>${est}
    <div class="escala${f.dif != null && f.dif >= 0 ? " ok" : ""}" aria-hidden="true">${mis ? `<i style="width:${(Math.min(mis, maxP) / maxP * 100).toFixed(1)}%"></i>` : ""}<u style="left:calc(${(f.puntos / maxP * 100).toFixed(1)}% - 1px)"></u></div>
-   <div class="datos"><span>Último llamado: <strong>${fmt(f.puntos)}</strong> pts</span><span>El ${fecha(f.fecha_llamamiento)}${recientes != null && recientes > 60 ? " (hace mucho)" : ""}</span>
-   ${h ? `<span>Antes: <strong>${fmt(h.puntos)}</strong> (${fecha(h.fecha_llamamiento)})</span>` : ""}<span>${esc(f.convocatoria || "")}</span></div>
-   <div><button type="button" class="b-link b-evo" data-n="${n || ""}" data-amb="${esc(f.ambito)}" data-nom="${esc(f.nombramiento)}">📈 Ver evolución</button></div></li>`;
+   <div class="datos"><span>Último <strong>${fmt(f.puntos)}</strong> · ${fc(f.fecha_llamamiento)}${recientes != null && recientes > 60 ? " (hace mucho)" : ""}</span>${h ? `<span>Antes ${fmt(h.puntos)} · ${fc(h.fecha_llamamiento)}</span>` : ""}${f.convocatoria ? `<span class="conv">${esc(convTxt(f.convocatoria))}</span>` : ""}
+   <button type="button" class="b-link b-evo" data-n="${n || ""}" data-amb="${esc(f.ambito)}" data-nom="${esc(f.nombramiento)}">📈 Evolución</button></div></li>`;
  };
  $("lista").innerHTML = filas.length ? bloquesArea(filas, (f) => num(f.area) || "sin", tarjetaPos, (f) => f.dif == null ? null : f.dif >= 0,
   ["puesto", "puestos", (n) => n ? `en ${n} ya ha llegado a tu nota` : "aún no ha llegado a tu nota"]) : `<li class="vacio">No hay llamamientos con estos filtros.</li>`;
