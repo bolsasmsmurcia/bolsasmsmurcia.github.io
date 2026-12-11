@@ -435,14 +435,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 58 (11 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 59 (11 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 58; // súbelo también en version.json en cada actualización
+const VERSION_APP = 59; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -804,7 +804,7 @@ function pintarDia() {
   const periodo = periodoTxt(c.fecha_inicio, c.fecha_fin);
   return `<li class="item"><div><h3>${titulo}</h3><div class="sub"><strong>${esc(TIPOS[c.tipo] || c.tipo)}</strong>${sinArea ? "" : " · " + esc(c.ambitoN)}${c.discapacidad ? " · turno discapacidad" : ""}${c.observaciones ? " · " + esc(c.observaciones) : ""}</div></div>${est}
    ${sparkline(series[clave(c)] || [], mis)}
-   <div class="datos"><span><strong>${fmt(c.puntos)}</strong> pts</span><span>${periodo}</span>${resumenSerie(series[clave(c)] || [])}${c.grupo ? `<span class="confirm">✓ Confirma lo que se contó en Telegram${c.grupo.hora_llamada ? ` (llamaron a las ${esc(c.grupo.hora_llamada)})` : ""}</span>` : ""}</div></li>`;
+   <div class="datos"><span><strong>${fmt(c.puntos)}</strong> pts</span><span>${periodo}</span>${resumenSerie(series[clave(c)] || [])}${c.grupo ? `<span class="confirm">✓ Reportado en extraoficiales${c.grupo.dia ? ` · ${esc(diaCorto(c.grupo.dia))}` : ""}${c.grupo.hora_llamada ? ` · ${esc(c.grupo.hora_llamada)}` : ""}</span>` : ""}</div></li>`;
  }
  const catTxt = CATS.find((c) => c[0] === S.cat)?.[1] || S.cat;
  if (grupo) {
