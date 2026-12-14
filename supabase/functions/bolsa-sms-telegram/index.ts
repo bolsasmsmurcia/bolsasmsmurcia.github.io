@@ -127,7 +127,9 @@ function parsePlantilla(t: string, orig = "") {
   const vC = campo(t, "categoria"), vD = campo(t, "duracion"), vH = campo(t, "hora"), vR = campo(t, "aceptad");
   const tipoTxt = (vD ?? "") + " " + (campo(t, "tipo") ?? "");
   const mT = tipoTxt.match(/\b(stm|stc|evm|evc|rfc|rfm|ctp|vac|cld|onm)\b/);
-  const tipo = mT ? mT[1].toUpperCase() : /vacante|interin/.test(tipoTxt) ? "VAC" : /larga/.test(tipoTxt) ? "CLD" : null;
+  // Tiempo parcial: puede venir en cualquier línea («contrato a tiempo parcial», «jornada parcial», «media jornada», «1/3»…)
+  const parcial = /tiempo parcial|jornada parcial|contrato parcial|\bparcial\b|media jornada|jornada reducida|reduccion de jornada|\bctp\b/.test(t) || /\b1\/[2-5]\b/.test(vD ?? "");
+  const tipo = mT ? mT[1].toUpperCase() : /vacante|interin/.test(tipoTxt) ? "VAC" : /larga/.test(tipoTxt) ? "CLD" : parcial ? "CTP" : null;
   return {
     puntos, aproximado, areas: areas.size ? [...areas] : null, ambito, tipo,
     categoria: vC ? categoriaDe(vC) : null,

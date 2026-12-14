@@ -446,14 +446,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 63 (14 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 64 (14 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 63; // súbelo también en version.json en cada actualización
+const VERSION_APP = 64; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -559,7 +559,7 @@ const enNoms = (f) => !S.noms.length || S.noms.includes(f.nombramiento);
 const enPos = (f) => S.turno === "disc" ? f.nombramiento === "turno de discapacitados" : enNoms(f) && turnoOk(f.nombramiento === "turno de discapacitados");
 const turnoOk = (esDisc) => !S.turno || (S.turno === "disc") === !!esDisc;
 // Jornada: tiempo parcial (CTP, o «1/3», «1/2», «parcial», «media jornada», «reducción»… en el mensaje)
-const PARCIAL = /parcial|media jornada|reduc+i[oó]n|\b1\/[2-5]\b|\b[1-9]0 ?%|\bctp\b/i;
+const PARCIAL = /parcial|media jornada|jornada reducida|reduc+i[oó]n|\b1\/[2-5]\b|\b[1-9]0 ?%|\bctp\b|\bt\. ?p\.(?=\s|$)/i;
 const esParcialOf = (c) => c.tipo === "CTP" || PARCIAL.test(c.observaciones || "");
 const esParcialAv = (a) => a.tipo === "CTP" || PARCIAL.test(a.duracion || "");
 const jornadaOk = (parcial) => !S.jornada || (S.jornada === "parcial") === parcial;
