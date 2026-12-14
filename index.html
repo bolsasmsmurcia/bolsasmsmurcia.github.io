@@ -47,6 +47,7 @@ select option{color:#1d1416}
 .resumen p{margin:0;max-width:70ch}
 .filtros{margin-top:10px;padding:16px;display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .filtros[hidden]{display:none}
+.admin-ll{display:flex;gap:18px;flex-wrap:wrap}
 .nota-f{margin:-4px 0 0;font-size:13px;color:var(--muted)}
 .barra-f{display:flex;align-items:center;gap:12px;padding-top:18px;flex-wrap:wrap}
 .b-filtros{font:inherit;font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
@@ -378,6 +379,7 @@ ul.lista{gap:8px}
     <label class="campo">Día<input id="ll-dia" type="date"></label></div>
    <label class="check"><input type="checkbox" id="ll-aprox"> Son aproximados («y pico»)</label>
    <label class="check"><input type="checkbox" id="ll-disc"> Llamada por el turno de discapacidad</label>
+   <label class="check"><input type="checkbox" id="ll-parcial"> Contrato a tiempo parcial</label>
    <div class="dos"><label class="campo">Área<select id="ll-area"><option value="">Elige…</option></select></label>
     <label class="campo">Ámbito<select id="ll-amb"><option value="">Elige…</option><option value="AP">AP · Primaria</option><option value="AE">AE · Hospital</option><option value="SUAP">SUAP</option><option value="RA">RA · Resto Adm.</option><option value="SM">Salud Mental</option></select></label></div>
    <label class="campo">Duración del contrato<input id="ll-dur" autocomplete="off" placeholder="9 al 10, baja, 1/12 al 31/12…"></label>
@@ -446,14 +448,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 65 (14 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 66 (14 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 65; // súbelo también en version.json en cada actualización
+const VERSION_APP = 66; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -788,7 +790,7 @@ function pintarDia() {
     : `<h3>${esc(tituloAv(a))}</h3>${sub([etiq && `<strong>${esc(etiq)}</strong>`, a.ambitoN && esc(a.ambitoN), a.discapacidad && "turno discapacidad"])}`;
    return `<li class="item"><div>${cab}</div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
-    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span><strong>${ptsTxt(a)}</strong> pts</span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : S.admin ? `<div><button type="button" class="b-link b-borrar-ll" data-admin="1" data-id="${+a.id}">🗑 Quitar (administración)</button></div>` : ""}</li>`;
+    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span><strong>${ptsTxt(a)}</strong> pts</span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : S.admin ? `<div class="admin-ll"><button type="button" class="b-link b-editar-ll" data-id="${+a.id}">✏️ Editar</button><button type="button" class="b-link b-borrar-ll" data-admin="1" data-id="${+a.id}">🗑 Quitar</button></div>` : ""}</li>`;
  };
  document.querySelector(".barra").hidden = false; $("lista").hidden = false;
  $("avisos").hidden = !grupo && !cerca;
@@ -1179,7 +1181,12 @@ $("lista").addEventListener("click", async (e) => {
  pintar();
 });
 // --- Añadir una llamada desde la app ---
-function abrirLlamada() {
+let editando = null; // id de la llamada que edita la administradora
+function abrirLlamada(aviso) {
+ editando = aviso ? +aviso.id : null;
+ $("ll-t").textContent = editando ? "Editar llamada" : "Añadir una llamada";
+ $("ll-enviar").textContent = editando ? "Guardar cambios" : "Añadir llamada";
+ document.querySelector("#dlg-ll .pegar").hidden = !!editando;
  const fuera = !usuario;
  $("ll-fuera").hidden = !fuera; $("ll-dentro").style.display = fuera ? "none" : "grid";
  if (!fuera) {
@@ -1189,12 +1196,21 @@ function abrirLlamada() {
   const d7 = new Date(); d7.setDate(d7.getDate() - 7); $("ll-dia").min = d7.toLocaleDateString("sv-SE"); $("ll-dia").max = $("ll-dia").value;
   $("ll-hora").value = ahora.toTimeString().slice(0, 5);
   for (const id of ["ll-pts", "ll-dur", "ll-lugar", "ll-texto", "ll-area", "ll-amb"]) $(id).value = "";
-  $("ll-aprox").checked = false; $("ll-disc").checked = false; $("ll-res").value = "1"; msg("ll-msg", ""); msg("ll-pegado", "");
+  $("ll-aprox").checked = false; $("ll-disc").checked = false; $("ll-parcial").checked = false; $("ll-res").value = "1"; msg("ll-msg", ""); msg("ll-pegado", "");
+  if (editando) {
+   const a = aviso; $("ll-dia").min = ""; $("ll-dia").max = "";
+   $("ll-cat").value = a.categoria || S.cat; $("ll-pts").value = String(+a.puntos).replace(".", ","); $("ll-aprox").checked = !!a.aproximado;
+   $("ll-area").value = a.areas?.length ? String(a.areas[0]) : ""; $("ll-amb").value = a.ambito || "";
+   $("ll-dur").value = a.duracion || ""; $("ll-lugar").value = a.lugar || ""; $("ll-dia").value = a.dia || "";
+   $("ll-hora").value = a.hora_llamada ? a.hora_llamada.padStart(5, "0") : new Date(a.enviado_at).toTimeString().slice(0, 5);
+   $("ll-res").value = a.aceptado === false ? "0" : "1"; $("ll-disc").checked = !!a.discapacidad; $("ll-parcial").checked = esParcialAv(a);
+  }
  }
  try { $("dlg-ll").showModal(); } catch { $("dlg-ll").setAttribute("open", ""); }
 }
 const cerrarLlamada = () => { $("dlg-ll").close?.(); $("dlg-ll").removeAttribute("open"); };
 $("avisos").addEventListener("click", (e) => { if (e.target.closest("#b-anadir")) abrirLlamada(); });
+$("lista").addEventListener("click", (e) => { const b = e.target.closest(".b-editar-ll"); if (!b || !S.admin) return; const a = S.avisos.find((x) => x.id === +b.dataset.id); if (a) abrirLlamada(a); });
 $("ll-cerrar").onclick = cerrarLlamada;
 $("ll-entrar").onclick = () => { cerrarLlamada(); abrir(); };
 $("ll-texto").addEventListener("input", () => {
@@ -1221,13 +1237,18 @@ $("f-ll").addEventListener("submit", async (e) => {
  if (!$("ll-area").value) return msg("ll-msg", "Elige el área.");
  if (!$("ll-amb").value) return msg("ll-msg", "Elige el ámbito.");
  $("ll-enviar").disabled = true; msg("ll-msg", "");
- const { error } = await sb.rpc("bolsa_sms_anadir_llamada", { p_categoria: $("ll-cat").value, p_puntos: pts, p_aproximado: $("ll-aprox").checked,
-  p_area: +$("ll-area").value, p_ambito: $("ll-amb").value, p_duracion: $("ll-dur").value.trim() || null, p_hora: $("ll-hora").value || null,
+ const dur = $("ll-dur").value.trim(), parcial = $("ll-parcial").checked;
+ const comun = { p_categoria: $("ll-cat").value, p_puntos: pts, p_aproximado: $("ll-aprox").checked,
+  p_area: +$("ll-area").value, p_ambito: $("ll-amb").value, p_hora: $("ll-hora").value || null,
   p_aceptado: $("ll-res").value === "1", p_dia: $("ll-dia").value || null, p_discapacidad: $("ll-disc").checked,
-  p_lugar: $("ll-lugar").value.trim() || lugarDe(null, $("ll-dur").value.trim() || null, null) });
+  p_lugar: $("ll-lugar").value.trim() || lugarDe(null, dur || null, null) };
+ const { error } = editando
+  ? await sb.rpc("bolsa_sms_admin_editar_aviso", { p_id: editando, ...comun, p_duracion: dur || null, p_parcial: parcial })
+  : await sb.rpc("bolsa_sms_anadir_llamada", { ...comun, p_duracion: (parcial && !PARCIAL.test(dur) ? (dur ? dur + " · tiempo parcial" : "Tiempo parcial") : dur) || null });
  $("ll-enviar").disabled = false;
- if (error) return msg("ll-msg", /^[A-ZÁÉÍÓÚ]/.test(error.message || "") && !/[a-z]+_[a-z]+/.test(error.message) ? error.message : "No se ha podido añadir. Inténtalo de nuevo.");
+ if (error) return msg("ll-msg", /^[A-ZÁÉÍÓÚ]/.test(error.message || "") && !/[a-z]+_[a-z]+/.test(error.message) ? error.message : "No se ha podido guardar. Inténtalo de nuevo.");
  cerrarLlamada();
+ if (editando) { editando = null; await cargar(); pintarFiltros(); pintar(); $("avisos").insertAdjacentHTML("afterbegin", '<p class="msg ok" role="status">✓ Llamada corregida.</p>'); return; }
  S.cat = $("ll-cat").value; store.set("cat", S.cat); $("cat").value = S.cat;
  S.vista = "dia"; S.sub = "grupo"; S.dia = $("ll-dia").value; store.set("vista", "dia"); store.set("sub", "grupo");
  await cargar(); pintarFiltros(); pintar();
