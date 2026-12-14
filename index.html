@@ -446,14 +446,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 64 (14 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 65 (14 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 64; // súbelo también en version.json en cada actualización
+const VERSION_APP = 65; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -788,7 +788,7 @@ function pintarDia() {
     : `<h3>${esc(tituloAv(a))}</h3>${sub([etiq && `<strong>${esc(etiq)}</strong>`, a.ambitoN && esc(a.ambitoN), a.discapacidad && "turno discapacidad"])}`;
    return `<li class="item"><div>${cab}</div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
-    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span><strong>${ptsTxt(a)}</strong> pts</span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : ""}</li>`;
+    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span><strong>${ptsTxt(a)}</strong> pts</span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : S.admin ? `<div><button type="button" class="b-link b-borrar-ll" data-admin="1" data-id="${+a.id}">🗑 Quitar (administración)</button></div>` : ""}</li>`;
  };
  document.querySelector(".barra").hidden = false; $("lista").hidden = false;
  $("avisos").hidden = !grupo && !cerca;
@@ -1163,13 +1163,16 @@ async function cargarMias(repintar) {
  const antes = S.mias.size;
  if (!sb || !usuario) S.mias = new Set();
  else { const { data } = await sb.rpc("bolsa_sms_mis_llamadas"); S.mias = new Set((data || []).map(Number)); }
- if (repintar && (antes || S.mias.size)) pintar();
+ // Administración: solo la cuenta administradora puede quitar llamadas de otras personas (el servidor lo comprueba)
+ const eraAdmin = S.admin; S.admin = false;
+ if (sb && usuario) { const { data } = await sb.rpc("bolsa_sms_soy_admin"); S.admin = data === true; }
+ if (repintar && (antes || S.mias.size || S.admin !== eraAdmin)) pintar();
 }
 $("lista").addEventListener("click", async (e) => {
  const b = e.target.closest(".b-borrar-ll"); if (!b) return;
- if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Pulsa otra vez para borrarla"; return; }
+ if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = b.dataset.admin ? "Pulsa otra vez para quitarla de la app" : "Pulsa otra vez para borrarla"; return; }
  b.disabled = true;
- const { error } = await sb.rpc("bolsa_sms_borrar_llamada", { p_id: +b.dataset.id });
+ const { error } = await sb.rpc(b.dataset.admin ? "bolsa_sms_admin_quitar_aviso" : "bolsa_sms_borrar_llamada", { p_id: +b.dataset.id });
  if (error) { b.disabled = false; b.dataset.ok = ""; b.textContent = "No se ha podido borrar. Reintentar"; return; }
  S.avisos = S.avisos.filter((a) => a.id !== +b.dataset.id); S.mias.delete(+b.dataset.id);
  cruzar();
