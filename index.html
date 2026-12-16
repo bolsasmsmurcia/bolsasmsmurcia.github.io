@@ -59,6 +59,7 @@ select option{color:#1d1416}
 .fila{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .fila b{flex:none;font-size:13px;color:var(--muted);align-self:center;width:72px}
 .chip{flex:none;font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;min-height:40px;cursor:pointer}
+.ll-areas{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ll-areas .chip{font-size:13px;padding:6px 11px;min-height:34px}
 .chip[aria-pressed=true]{background:var(--crim2);border-color:var(--crim2);color:light-dark(#fff,#141011)}
 .chip:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .barra{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:12px;color:var(--muted);font-size:14px;flex-wrap:wrap}
@@ -380,8 +381,8 @@ ul.lista{gap:8px}
    <label class="check"><input type="checkbox" id="ll-aprox"> Son aproximados («y pico»)</label>
    <label class="check"><input type="checkbox" id="ll-disc"> Llamada por el turno de discapacidad</label>
    <label class="check"><input type="checkbox" id="ll-parcial"> Contrato a tiempo parcial</label>
-   <div class="dos"><label class="campo">Área<select id="ll-area"><option value="">Elige…</option></select></label>
-    <label class="campo">Ámbito<select id="ll-amb"><option value="">Elige…</option><option value="AP">AP · Primaria</option><option value="AE">AE · Hospital</option><option value="SUAP">SUAP</option><option value="RA">RA · Resto Adm.</option><option value="SM">Salud Mental</option></select></label></div>
+   <div class="campo"><span>Área <small>(puedes marcar varias)</small></span><div id="ll-area" class="ll-areas" role="group" aria-label="Área"></div></div>
+   <label class="campo">Ámbito<select id="ll-amb"><option value="">Elige…</option><option value="AP">AP · Primaria</option><option value="AE">AE · Hospital</option><option value="SUAP">SUAP</option><option value="RA">RA · Resto Adm.</option><option value="SM">Salud Mental</option></select></label>
    <label class="campo">Duración del contrato<input id="ll-dur" autocomplete="off" placeholder="9 al 10, baja, 1/12 al 31/12…"></label>
    <label class="campo">Centro o lugar <small>(si lo sabes)</small><input id="ll-lugar" autocomplete="off" maxlength="60" placeholder="CS Beniel, UCI Arrixaca, PAC de Blanca…"></label>
    <div class="dos"><label class="campo">Hora de la llamada<input id="ll-hora" type="time"></label>
@@ -448,14 +449,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 66 (14 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 67 (16 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 66; // súbelo también en version.json en cada actualización
+const VERSION_APP = 67; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -1191,16 +1192,16 @@ function abrirLlamada(aviso) {
  $("ll-fuera").hidden = !fuera; $("ll-dentro").style.display = fuera ? "none" : "grid";
  if (!fuera) {
   $("ll-cat").innerHTML = CATS.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(""); $("ll-cat").value = S.cat;
-  if ($("ll-area").options.length < 2) $("ll-area").insertAdjacentHTML("beforeend", Object.entries(AREAS).map(([n, t]) => `<option value="${n}">${ROM[n]} · ${esc(t)}</option>`).join(""));
+  if (!$("ll-area").children.length) $("ll-area").innerHTML = Object.entries(AREAS).map(([n, t]) => `<button type="button" class="chip" data-v="${n}" aria-pressed="false">${ROM[n]} · ${esc(t)}</button>`).join("");
   const ahora = new Date(); $("ll-dia").value = ahora.toLocaleDateString("sv-SE");
   const d7 = new Date(); d7.setDate(d7.getDate() - 7); $("ll-dia").min = d7.toLocaleDateString("sv-SE"); $("ll-dia").max = $("ll-dia").value;
   $("ll-hora").value = ahora.toTimeString().slice(0, 5);
-  for (const id of ["ll-pts", "ll-dur", "ll-lugar", "ll-texto", "ll-area", "ll-amb"]) $(id).value = "";
+  for (const id of ["ll-pts", "ll-dur", "ll-lugar", "ll-texto", "ll-amb"]) $(id).value = ""; ponAreasLl([]);
   $("ll-aprox").checked = false; $("ll-disc").checked = false; $("ll-parcial").checked = false; $("ll-res").value = "1"; msg("ll-msg", ""); msg("ll-pegado", "");
   if (editando) {
    const a = aviso; $("ll-dia").min = ""; $("ll-dia").max = "";
    $("ll-cat").value = a.categoria || S.cat; $("ll-pts").value = String(+a.puntos).replace(".", ","); $("ll-aprox").checked = !!a.aproximado;
-   $("ll-area").value = a.areas?.length ? String(a.areas[0]) : ""; $("ll-amb").value = a.ambito || "";
+   ponAreasLl(a.areas || []); $("ll-amb").value = a.ambito || "";
    $("ll-dur").value = a.duracion || ""; $("ll-lugar").value = a.lugar || ""; $("ll-dia").value = a.dia || "";
    $("ll-hora").value = a.hora_llamada ? a.hora_llamada.padStart(5, "0") : new Date(a.enviado_at).toTimeString().slice(0, 5);
    $("ll-res").value = a.aceptado === false ? "0" : "1"; $("ll-disc").checked = !!a.discapacidad; $("ll-parcial").checked = esParcialAv(a);
@@ -1208,6 +1209,9 @@ function abrirLlamada(aviso) {
  }
  try { $("dlg-ll").showModal(); } catch { $("dlg-ll").setAttribute("open", ""); }
 }
+const areasDeLl = () => [...$("ll-area").querySelectorAll('.chip[aria-pressed="true"]')].map((b) => +b.dataset.v);
+const ponAreasLl = (arr) => { const set = new Set((arr || []).map(Number)); for (const b of $("ll-area").children) b.setAttribute("aria-pressed", String(set.has(+b.dataset.v))); };
+$("ll-area").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (b) b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); });
 const cerrarLlamada = () => { $("dlg-ll").close?.(); $("dlg-ll").removeAttribute("open"); };
 $("avisos").addEventListener("click", (e) => { if (e.target.closest("#b-anadir")) abrirLlamada(); });
 $("lista").addEventListener("click", (e) => { const b = e.target.closest(".b-editar-ll"); if (!b || !S.admin) return; const a = S.avisos.find((x) => x.id === +b.dataset.id); if (a) abrirLlamada(a); });
@@ -1218,7 +1222,7 @@ $("ll-texto").addEventListener("input", () => {
  const r = parsePlantilla(t);
  if (!r) return msg("ll-pegado", "No reconozco el mensaje: tiene que llevar al menos «Puntos» y «Área» o «Ámbito».");
  $("ll-pts").value = String(r.puntos).replace(".", ","); $("ll-aprox").checked = !!r.aproximado;
- if (r.areas?.length) $("ll-area").value = String(r.areas[0]);
+ if (r.areas?.length) ponAreasLl(r.areas);
  if (r.ambito) $("ll-amb").value = r.ambito;
  if (r.duracion) $("ll-dur").value = $("ll-texto").value.match(/duraci[oó]n[^:\n]*:\s*([^\n]*)/i)?.[1]?.trim() || r.duracion;
  if (r.hora_llamada) $("ll-hora").value = r.hora_llamada.padStart(5, "0");
@@ -1234,12 +1238,12 @@ $("f-ll").addEventListener("submit", async (e) => {
  e.preventDefault();
  const pts = parseFloat($("ll-pts").value.replace(/\s/g, "").replace(",", "."));
  if (!(pts > 0 && pts < 400)) return msg("ll-msg", "Escribe los puntos (por ejemplo 49,250).");
- if (!$("ll-area").value) return msg("ll-msg", "Elige el área.");
+ const areasLl = areasDeLl(); if (!areasLl.length) return msg("ll-msg", "Elige al menos un área.");
  if (!$("ll-amb").value) return msg("ll-msg", "Elige el ámbito.");
  $("ll-enviar").disabled = true; msg("ll-msg", "");
  const dur = $("ll-dur").value.trim(), parcial = $("ll-parcial").checked;
  const comun = { p_categoria: $("ll-cat").value, p_puntos: pts, p_aproximado: $("ll-aprox").checked,
-  p_area: +$("ll-area").value, p_ambito: $("ll-amb").value, p_hora: $("ll-hora").value || null,
+  p_area: areasLl[0], p_areas: areasLl, p_ambito: $("ll-amb").value, p_hora: $("ll-hora").value || null,
   p_aceptado: $("ll-res").value === "1", p_dia: $("ll-dia").value || null, p_discapacidad: $("ll-disc").checked,
   p_lugar: $("ll-lugar").value.trim() || lugarDe(null, dur || null, null) };
  const { error } = editando
