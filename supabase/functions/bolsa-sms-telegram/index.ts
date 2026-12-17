@@ -225,11 +225,14 @@ Deno.serve(async (req) => {
     } catch (_) { /* si falla, el PDF entra igualmente por la web de SATSE */ }
     return new Response("ok");
   }
+  const CAT_CHAT: Record<string, string> = { "-1001741392157": "Enfermeros especialistas en enfermería familiar y comunitaria" };
   const { data: soloPdf } = await sb.rpc("bolsa_sms_chats_solo_pdf");
   if (msg?.chat?.id && String(soloPdf ?? "").split(",").includes(String(msg.chat.id))) return new Response("ok");
   const texto: string = msg?.text ?? msg?.caption ?? "";
   if (!msg || !texto || msg.chat?.type === "private") return new Response("ok");
   const p = parse(texto);
+  // Bolsa por defecto según el grupo, si el mensaje no la dice
+  if (p && !p.categoria) p.categoria = CAT_CHAT[String(msg.chat.id)] ?? "Enfermería";
   // Los no reconocidos con números se guardan solo como texto (sin autor, 14 días, no públicos) para afinar el lector
   if (p || (/\d/.test(texto) && texto.length < 600)) {
     await sb.rpc("bolsa_sms_guardar_aviso", { p: {
