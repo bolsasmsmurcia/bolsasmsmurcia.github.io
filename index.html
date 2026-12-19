@@ -75,6 +75,7 @@ ul.lista{list-style:none;margin:0;padding:0 0 24px;display:grid;gap:10px}
 .escala.ok i{background:var(--ok)}
 .escala u{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:2px;text-decoration:none}
 .datos{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--muted)}
+.datos .obs{flex-basis:100%;color:var(--ink);font-size:13.5px;font-style:italic;overflow-wrap:anywhere}
 .datos .rs{flex-basis:100%;font-size:13px}
 .datos strong{color:var(--ink);font-variant-numeric:tabular-nums}
 .datos .lugar{flex-basis:100%;color:var(--ink)}
@@ -373,7 +374,7 @@ ul.lista{gap:8px}
   <div id="ll-dentro" class="ll-campos" style="display:grid;gap:12px">
    <p class="nota">Los mismos datos que en la plantilla del grupo de Telegram. No se muestra quién la añade.</p>
    <details class="pegar"><summary>¿La tienes escrita en Telegram? Pégala aquí</summary>
-    <label class="campo" style="margin-top:8px">Mensaje del grupo<textarea id="ll-texto" placeholder="Categoría: Enfermería&#10;Puntos: 49 y pico&#10;Área: 1&#10;Ámbito (AP, AE, SUAP, RA): AP&#10;Duración contrato: 9 al 10&#10;Hora de la llamada: 12:47&#10;Aceptado o rechazado: aceptado"></textarea></label>
+    <label class="campo" style="margin-top:8px">Mensaje del grupo<textarea id="ll-texto" placeholder="Categoría: Enfermería&#10;Puntos: 49 y pico&#10;Área: 1&#10;Ámbito (AP, AE, SUAP, RA): AP&#10;Duración contrato: 9 al 10&#10;Hora de la llamada: 12:47&#10;Aceptado o rechazado: aceptado&#10;Observaciones: …"></textarea></label>
     <p class="msg" id="ll-pegado" role="status"></p></details>
    <label class="campo">Categoría<select id="ll-cat"></select></label>
    <div class="dos"><label class="campo">Puntos<input id="ll-pts" inputmode="decimal" autocomplete="off" placeholder="49,250"></label>
@@ -385,6 +386,7 @@ ul.lista{gap:8px}
    <label class="campo">Ámbito<select id="ll-amb"><option value="">Elige…</option><option value="AP">AP · Primaria</option><option value="AE">AE · Hospital</option><option value="SUAP">SUAP</option><option value="RA">RA · Resto Adm.</option><option value="SM">Salud Mental</option></select></label>
    <label class="campo">Duración del contrato<input id="ll-dur" autocomplete="off" placeholder="9 al 10, baja, 1/12 al 31/12…"></label>
    <label class="campo">Centro o lugar <small>(si lo sabes)</small><input id="ll-lugar" autocomplete="off" maxlength="60" placeholder="CS Beniel, UCI Arrixaca, PAC de Blanca…"></label>
+   <label class="campo">Observaciones <small>(opcional)</small><textarea id="ll-obs" maxlength="200" rows="2" placeholder="Mañanas, compartido con otro centro, empieza el lunes…"></textarea></label>
    <div class="dos"><label class="campo">Hora de la llamada<input id="ll-hora" type="time"></label>
     <label class="campo">Resultado<select id="ll-res"><option value="1">Aceptado</option><option value="0">Rechazado</option></select></label></div>
    <p class="msg" id="ll-msg" role="alert"></p>
@@ -449,14 +451,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 67 (16 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 68 (19 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 67; // súbelo también en version.json en cada actualización
+const VERSION_APP = 68; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -791,7 +793,7 @@ function pintarDia() {
     : `<h3>${esc(tituloAv(a))}</h3>${sub([etiq && `<strong>${esc(etiq)}</strong>`, a.ambitoN && esc(a.ambitoN), a.discapacidad && "turno discapacidad"])}`;
    return `<li class="item"><div>${cab}</div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
-    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span><strong>${ptsTxt(a)}</strong> pts</span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : S.admin ? `<div class="admin-ll"><button type="button" class="b-link b-editar-ll" data-id="${+a.id}">✏️ Editar</button><button type="button" class="b-link b-borrar-ll" data-admin="1" data-id="${+a.id}">🗑 Quitar</button></div>` : ""}</li>`;
+    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span><strong>${ptsTxt(a)}</strong> pts</span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.observaciones ? `<span class="obs">📝 ${esc(a.observaciones)}</span>` : ""}${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : S.admin ? `<div class="admin-ll"><button type="button" class="b-link b-editar-ll" data-id="${+a.id}">✏️ Editar</button><button type="button" class="b-link b-borrar-ll" data-admin="1" data-id="${+a.id}">🗑 Quitar</button></div>` : ""}</li>`;
  };
  document.querySelector(".barra").hidden = false; $("lista").hidden = false;
  $("avisos").hidden = !grupo && !cerca;
@@ -1196,13 +1198,13 @@ function abrirLlamada(aviso) {
   const ahora = new Date(); $("ll-dia").value = ahora.toLocaleDateString("sv-SE");
   const d7 = new Date(); d7.setDate(d7.getDate() - 7); $("ll-dia").min = d7.toLocaleDateString("sv-SE"); $("ll-dia").max = $("ll-dia").value;
   $("ll-hora").value = ahora.toTimeString().slice(0, 5);
-  for (const id of ["ll-pts", "ll-dur", "ll-lugar", "ll-texto", "ll-amb"]) $(id).value = ""; ponAreasLl([]);
+  for (const id of ["ll-pts", "ll-dur", "ll-lugar", "ll-obs", "ll-texto", "ll-amb"]) $(id).value = ""; ponAreasLl([]);
   $("ll-aprox").checked = false; $("ll-disc").checked = false; $("ll-parcial").checked = false; $("ll-res").value = "1"; msg("ll-msg", ""); msg("ll-pegado", "");
   if (editando) {
    const a = aviso; $("ll-dia").min = ""; $("ll-dia").max = "";
    $("ll-cat").value = a.categoria || S.cat; $("ll-pts").value = String(+a.puntos).replace(".", ","); $("ll-aprox").checked = !!a.aproximado;
    ponAreasLl(a.areas || []); $("ll-amb").value = a.ambito || "";
-   $("ll-dur").value = a.duracion || ""; $("ll-lugar").value = a.lugar || ""; $("ll-dia").value = a.dia || "";
+   $("ll-dur").value = a.duracion || ""; $("ll-lugar").value = a.lugar || ""; $("ll-obs").value = a.observaciones || ""; $("ll-dia").value = a.dia || "";
    $("ll-hora").value = a.hora_llamada ? a.hora_llamada.padStart(5, "0") : new Date(a.enviado_at).toTimeString().slice(0, 5);
    $("ll-res").value = a.aceptado === false ? "0" : "1"; $("ll-disc").checked = !!a.discapacidad; $("ll-parcial").checked = esParcialAv(a);
   }
@@ -1232,6 +1234,7 @@ $("ll-texto").addEventListener("input", () => {
  const orig = $("ll-texto").value, linea = (re) => orig.match(re)?.[1]?.trim() || null;
  const lg = lugarDe(linea(/(?:^|\n)\s*[-•*]?\s*[áa]rea[^:\n]*:\s*([^\n]*)/i), linea(/(?:^|\n)\s*[-•*]?\s*duraci[oó]n[^:\n]*:\s*([^\n]*)/i), linea(/(?:^|\n)\s*[-•*]?\s*[áa]mbito[^:\n]*:\s*([^\n]*)/i));
  if (lg) $("ll-lugar").value = lg;
+ const ob = linea(/(?:^|\n)\s*[-•*]?\s*obs[a-záéíóú]*\.?[^:\n]{0,15}:\s*([^\n]*)/i); if (ob) $("ll-obs").value = ob.slice(0, 200);
  msg("ll-pegado", "✓ Datos copiados abajo. Revísalos antes de añadir.", true);
 });
 $("f-ll").addEventListener("submit", async (e) => {
@@ -1245,7 +1248,7 @@ $("f-ll").addEventListener("submit", async (e) => {
  const comun = { p_categoria: $("ll-cat").value, p_puntos: pts, p_aproximado: $("ll-aprox").checked,
   p_area: areasLl[0], p_areas: areasLl, p_ambito: $("ll-amb").value, p_hora: $("ll-hora").value || null,
   p_aceptado: $("ll-res").value === "1", p_dia: $("ll-dia").value || null, p_discapacidad: $("ll-disc").checked,
-  p_lugar: $("ll-lugar").value.trim() || lugarDe(null, dur || null, null) };
+  p_lugar: $("ll-lugar").value.trim() || lugarDe(null, dur || null, null), p_observaciones: $("ll-obs").value.trim() || null };
  const { error } = editando
   ? await sb.rpc("bolsa_sms_admin_editar_aviso", { p_id: editando, ...comun, p_duracion: dur || null, p_parcial: parcial })
   : await sb.rpc("bolsa_sms_anadir_llamada", { ...comun, p_duracion: (parcial && !PARCIAL.test(dur) ? (dur ? dur + " · tiempo parcial" : "Tiempo parcial") : dur) || null });

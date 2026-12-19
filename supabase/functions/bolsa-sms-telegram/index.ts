@@ -137,6 +137,7 @@ function parsePlantilla(t: string, orig = "") {
     aceptado: vR ? (/rechaz|no acept|renunc|\bno\b/.test(vR) ? false : /acept|\bsi\b/.test(vR) ? true : null) : null,
     discapacidad: /discapacid|minusval|turno (de )?disc/.test(t) ? true : null,
     lugar: orig ? lugarDe(campoOrig(orig, "area"), campoOrig(orig, "duracion"), campoOrig(orig, "ambito")) : null,
+    observaciones: orig ? (campoOrig(orig, "obs")?.replace(/@\w+/g, "@…").slice(0, 200) || null) : null,
   };
 }
 
