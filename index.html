@@ -451,14 +451,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 68 (19 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 69 (21 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 68; // súbelo también en version.json en cada actualización
+const VERSION_APP = 69; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -541,6 +541,8 @@ async function cargar() {
  } catch { S.contratos = store.get("contratos:" + S.cat, []); }
  try {
   const av = await rpc("bolsa_sms_avisos", { p_dias: 62 });
+  // Primer día con llamadas de cualquier bolsa: desde ahí se enseñan todos los días, aunque estén vacíos
+  S.avisosDesde = av.reduce((m, a) => { const d = new Date(a.enviado_at).toLocaleDateString("sv-SE"); return !m || d < m ? d : m; }, null);
   S.avisos = av.filter((a) => !a.categoria || a.categoria === S.cat).map((a) => ({ ...a, dia: new Date(a.enviado_at).toLocaleDateString("sv-SE"),
    ambitoN: a.ambito ? (AMB_COD[a.ambito] || a.ambito) : "", areasN: (a.areas || []).map((n) => "Área " + ROM[n]) }))
    .map((a) => ({ ...a, fechas: duracion(a.duracion, a.dia) }));
@@ -745,7 +747,9 @@ function pintarDia() {
  const sinGrupo = grupo && conAvisos.length === 0;
  $("dias").hidden = cerca || sinGrupo;
  const base = grupo ? conAvisos : conDatos;
- const fechas = [...new Set([hoy, ...base])].sort().reverse();
+ const todosDias = [];
+ if (grupo && S.avisosDesde) for (const d = new Date(hoy + "T12:00:00"); ; d.setDate(d.getDate() - 1)) { const f = d.toLocaleDateString("sv-SE"); if (f < S.avisosDesde || f < limTxt) break; todosDias.push(f); }
+ const fechas = [...new Set([hoy, ...base, ...todosDias])].sort().reverse();
  if (!fechas.includes(S.dia)) S.dia = base.length ? fechas.find((f) => base.includes(f)) : hoy;
  chips($("dias"), "Día", fechas.map((f) => [f, diaCorto(f)]), S.dia, false,
   (v) => { S.dia = v; pintar(); });
@@ -793,7 +797,7 @@ function pintarDia() {
     : `<h3>${esc(tituloAv(a))}</h3>${sub([etiq && `<strong>${esc(etiq)}</strong>`, a.ambitoN && esc(a.ambitoN), a.discapacidad && "turno discapacidad"])}`;
    return `<li class="item"><div>${cab}</div>${est}
     ${a.aceptado === false ? "" : sparkline(seriesAv[claveAv(a)] || [], mis, "llamadas")}
-    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span><strong>${ptsTxt(a)}</strong> pts</span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.observaciones ? `<span class="obs">📝 ${esc(a.observaciones)}</span>` : ""}${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : S.admin ? `<div class="admin-ll"><button type="button" class="b-link b-editar-ll" data-id="${+a.id}">✏️ Editar</button><button type="button" class="b-link b-borrar-ll" data-admin="1" data-id="${+a.id}">🗑 Quitar</button></div>` : ""}</li>`;
+    <div class="datos">${a.lugar ? `<span class="lugar">📍 <strong>${esc(a.lugar)}</strong></span>` : ""}<span><strong>${ptsTxt(a)}</strong> pts</span>${periodoAv(a) ? `<span>${esc(periodoAv(a))}</span>` : ""}<span>Llamada a las ${esc(hora)}</span>${a.observaciones ? `<span class="obs">📝 ${esc(a.observaciones)}</span>` : ""}${a.aceptado === false ? "" : resumenSerie(seriesAv[claveAv(a)] || [], "llamadas")}</div>${S.mias?.has(+a.id) && !S.admin ? `<div><button type="button" class="b-link b-borrar-ll" data-id="${+a.id}">Borrar mi llamada</button></div>` : S.admin ? `<div class="admin-ll"><button type="button" class="b-link b-editar-ll" data-id="${+a.id}">✏️ Editar</button><button type="button" class="b-link b-borrar-ll" data-admin="1" data-id="${+a.id}">🗑 Quitar</button></div>` : ""}</li>`;
  };
  document.querySelector(".barra").hidden = false; $("lista").hidden = false;
  $("avisos").hidden = !grupo && !cerca;
