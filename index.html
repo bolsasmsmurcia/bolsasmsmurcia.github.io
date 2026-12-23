@@ -454,14 +454,14 @@ ul.lista{gap:8px}
   <p class="aviso">Esta app no es oficial ni pertenece al Servicio Murciano de Salud. Para cualquier trámite manda lo que diga la web del SMS o <a href="https://www.murciasalud.es/web/recursos-humanos-y-empleo/informacion-general">Murciasalud</a>.</p></details>
  </details>
  <p id="estado" class="aviso"></p>
- <p class="aviso" style="opacity:.7">Versión de la app: 71 (23 dic 2026)</p>
+ <p class="aviso" style="opacity:.7">Versión de la app: 72 (23 dic 2026)</p>
  <button type="button" class="b-prim b-refrescar" id="b-refrescar2">🔄 Actualizar la app</button>
 </div></section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSION_APP = 71; // súbelo también en version.json en cada actualización
+const VERSION_APP = 72; // súbelo también en version.json en cada actualización
 const API = "https://amjwtkrhwhkkgfmvbpsv.supabase.co/rest/v1/rpc/";
 const KEY = "sb_publishable_pDoPNtLY0kdiSXRHPGJE-g_OACpsJl6";
 const CATS = [
@@ -1567,7 +1567,11 @@ $("tel-lista").innerHTML = TELEFONOS.map(([area, sitios]) => `<details class="te
  sitios.map(([sitio, aps]) => `<details class="tel-sitio"><summary>${esc(sitio)}</summary>${
   aps.map(([et, nums, notas = []]) => `${et ? `<p class="tel-et">${esc(et)}</p>` : ""}<ul>${nums.map(telNum).join("")}${notas.map((x) => `<li><span>${esc(x)}</span></li>`).join("")}</ul>`).join("")
  }</details>`).join("")}</div></details>`).join("");
-$("b-tel").onclick = () => { try { $("dlg-tel").showModal(); } catch { $("dlg-tel").setAttribute("open", ""); } };
+$("b-tel").onclick = () => {
+ try { $("dlg-tel").showModal(); } catch { $("dlg-tel").setAttribute("open", ""); }
+ // Recuento anónimo: solo que este móvil abrió los teléfonos hoy (no qué número)
+ const d = localStorage.getItem("bsms:disp"); if (d) rpc("bolsa_sms_evento", { p_disp: d, p_tipo: "tel" }).catch(() => {});
+};
 
 // Sugerencias: se guardan y llegan por correo a quien hace la app
 const dlgSug = $("dlg-sug");

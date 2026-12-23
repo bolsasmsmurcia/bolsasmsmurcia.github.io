@@ -85,6 +85,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ac2);outline-of
  </section>
 
  <section class="card">
+  <h2>Llamadas añadidas a mano en la app</h2>
+  <p class="mut">Cada día, las que la gente mete con «＋ Añadir mi llamada». En amarillo, las tuyas.</p>
+  <div class="bars" id="g-man"></div><div class="ejes" id="e-man"></div>
+  <table style="margin-top:10px"><tbody id="t-man"></tbody></table>
+ </section>
+
+ <section class="card">
+  <h2>Gente que consulta los teléfonos de interés</h2>
+  <p class="mut" id="tel-nota"></p>
+  <div class="bars" id="g-tel"></div><div class="ejes" id="e-tel"></div>
+  <table style="margin-top:10px"><tbody id="t-tel"></tbody></table>
+ </section>
+
+ <section class="card">
   <h2>Versión de la app que usa la gente</h2>
   <p class="mut">Últimos 7 días. Cada móvil cuenta con la versión más nueva que ha abierto. La versión actual es la de arriba.</p>
   <table><tbody id="t-ver"></tbody></table>
@@ -188,6 +202,15 @@ async function cargar() {
   return;
  }
  pintar(data);
+ const { data: ac } = await sb.rpc("bolsa_sms_admin_actividad");
+ if (ac) {
+  const m = ac.manual, t = ac.tel;
+  barras("g-man", "e-man", serie(ac.manual_dia));
+  $("t-man").innerHTML = filas([["Hoy", n(m.hoy)], ["Últimos 7 días", n(m.d7)], ["Últimos 30 días", `${n(m.d30)} (${n(m.tuyas30)} tuyas)`], ["Personas distintas que han añadido (30 días)", n(m.personas30)]]);
+  barras("g-tel", "e-tel", serie(ac.tel_dia));
+  $("tel-nota").textContent = (t.desde ? `Se cuenta desde el ${diaTxt(t.desde)}.` : "Se empieza a contar desde hoy (versión 72).") + " Cada móvil cuenta una vez al día. No se guarda qué número miran.";
+  $("t-tel").innerHTML = filas([["Hoy", n(t.hoy)], ["Últimos 7 días", n(t.d7)], ["Últimos 30 días", n(t.d30)]]);
+ }
  const { data: vs } = await sb.rpc("bolsa_sms_admin_versiones");
  const { data: sg } = await sb.rpc("bolsa_sms_admin_sugerencias");
  $("l-sug").innerHTML = sg && sg.length ? sg.map((x) => `<div class="sug"><p>${esc(x.texto)}</p><small>nº ${x.id} · ${cuando(x.creado)}${x.contacto ? " · contacto: " + esc(x.contacto) : ""}${x.version ? " · versión " + x.version : ""}</small></div>`).join("") : '<p class="mut">Todavía no ha llegado ninguna.</p>';
